@@ -60,6 +60,10 @@
     <ProjectReference Include="..\PPDReleaser\PPDReleaser.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- PPDMultiServerService は exe なので参照せず、部屋情報の XML を読むクラスだけを取り込んで試す（Linux の PPDMultiServerService と同じやり方） -->
+    <Compile Include="..\PPDMultiServerService\ServiceRoomInfo.cs" Link="Libraries\ServiceRoomInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- アプリが今のフォルダから読む言語ファイル。テストでは一時フォルダにコピーして使う（AppFiles） -->
     <None Include="..\KeyConfiger\KeyConfiger\Lang\*.ini" Link="Apps\KeyConfiger\Lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

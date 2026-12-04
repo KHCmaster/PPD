@@ -152,7 +152,8 @@ namespace UnitTests.Graphics
 
             Assert.True(finished.Wait(10000));
             Assert.False(executor.HasError, executor.ErrorText);
-            Assert.False(executor.IsWorking);
+            // Finished はスクリプトのスレッドの中で呼ばれるので、スレッドが終わるまで少し待つ
+            Assert.True(System.Threading.SpinWait.SpinUntil(() => !executor.IsWorking, 10000));
             Assert.Same(layers, Assert.Single(UnitTests.FlowScript.ProbeFlowSourceObject.Records).Value);
             Assert.Same(layers, executor.Layers);
             executor.Kill();
