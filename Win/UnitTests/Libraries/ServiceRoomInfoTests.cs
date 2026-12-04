@@ -48,7 +48,7 @@ namespace UnitTests.Libraries
             Assert.Equal(54321, rooms[0].Port);
             Assert.True(rooms[0].RegisterToPPD);
             Assert.Equal(("u", "p", "r"), (rooms[0].UserName, rooms[0].Password, rooms[0].RoomName));
-            Assert.Equal(new[] { "mod1" }, rooms[0].AllowedModIds);
+            Assert.Equal("mod1", Assert.Single(rooms[0].AllowedModIds));
             // 書かなくてもよい要素は空になる
             Assert.False(rooms[1].RegisterToPPD);
             Assert.Equal(("", "", ""), (rooms[1].UserName, rooms[1].Password, rooms[1].RoomName));
