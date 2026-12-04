@@ -28,6 +28,17 @@ namespace UnitTests.PPDReleaser
             }
         }
 
+        [Fact]
+        public void OtherFiles_HaveConfigExceptForMultiServerService()
+        {
+            var others = ReleaseFiles.OtherFiles;
+
+            // PPDMultiServerService の設定は MultiRoomInfo.xml に書くので、dll.config は無い
+            Assert.DoesNotContain("PPDMultiServerService.dll.config", others);
+            Assert.Contains("MultiRoomInfo.xml", others);
+            Assert.Contains("PPD.dll.config", others);
+        }
+
         private const string Deps = """
             {
               "targets": {

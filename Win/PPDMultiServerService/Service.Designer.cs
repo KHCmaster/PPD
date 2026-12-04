@@ -17,6 +17,11 @@
             {
                 components.Dispose();
             }
+            if (disposing)
+            {
+                logger?.Dispose();
+                logger = null;
+            }
             base.Dispose(disposing);
         }
 
@@ -29,7 +34,7 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            this.ServiceName = "Service1";
+            this.ServiceName = "PPDMultiServerService";
         }
 
         #endregion

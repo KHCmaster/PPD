@@ -33,6 +33,15 @@ PPDMultiServerServiceはPPDMultiのサーバープログラムのみを実行す
   ショートカットを実行することでサーバーが起動し、閉じることで停止します。
 
 ・サーバーの設定
-PPDMultiServerService.exe.configをテキストエディターで開きます。
+PPDMultiServerService.exeと同じフォルダーにあるMultiRoomInfo.xmlをテキストエディターで開きます。
+作成する部屋と、ログを保存するフォルダー（LogDir）を設定できます。
 コメントに沿って入力を行い、UTF-8で保存します。（文字化けしないように）
 サーバーの設定は起動時のみ読み込まれます。起動中に変更した場合はサーバーを再起動してください。
+
+別の場所にある設定ファイルを使う場合は、実行するときにパスを指定します。
+  C:\KHC\PPD\PPDMultiServerService.exe standalone D:\Rooms.xml
+サービスとして登録する場合は次のようにします。
+  sc create PPDMultiServerService binpath= "\"C:\KHC\PPD\PPDMultiServerService.exe\" D:\Rooms.xml"
+
+なお、UserNameは部屋の一覧に表示される名前、Passwordは部屋に入るときのパスワードです。
+PPDのアカウントへのログインは行わないため、アカウントのパスワードを書く必要はありません。

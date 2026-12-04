@@ -12,7 +12,7 @@ namespace PPDShared
     static class ReleaseFiles
     {
         /// <summary>
-        /// アプリの名前です（名前.exe、名前.dll、名前.runtimeconfig.json、名前.deps.json、名前.dll.config がある）。
+        /// アプリの名前です（名前.exe、名前.dll、名前.runtimeconfig.json、名前.deps.json と、設定ファイルの無いアプリ以外は名前.dll.config がある）。
         /// </summary>
         public static readonly string[] Applications =
         [
@@ -25,6 +25,15 @@ namespace PPDShared
             "PPDExpansion",
             "PPDMultiServerService",
             "PPDUpdater",
+        ];
+
+        /// <summary>
+        /// 設定ファイル（名前.dll.config）の無いアプリです。
+        /// PPDMultiServerService の設定は MultiRoomInfo.xml に書く。
+        /// </summary>
+        private static readonly string[] applicationsWithoutConfig =
+        [
+            "PPDMultiServerService",
         ];
 
         /// <summary>
@@ -132,7 +141,10 @@ namespace PPDShared
                 {
                     files.Add(application + ".runtimeconfig.json");
                     files.Add(application + ".deps.json");
-                    files.Add(application + ".dll.config");
+                    if (System.Array.IndexOf(applicationsWithoutConfig, application) < 0)
+                    {
+                        files.Add(application + ".dll.config");
+                    }
                 }
                 files.Add("MultiRoomInfo.xml");
                 // PPDMultiServerService が Windows で使う版（同じ名前のファイルが上にもあるので、バージョンは確かめない）
