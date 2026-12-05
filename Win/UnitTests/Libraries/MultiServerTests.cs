@@ -35,17 +35,70 @@ namespace UnitTests.Libraries
         sealed class ManualTimer : ITimerManager
         {
             public Dictionary<int, Action<int>> Callbacks { get; } = [];
+
+            /// <summary>
+            /// 1 回だけ呼ぶ処理の番号です。
+            /// </summary>
+            public HashSet<int> Once { get; } = [];
+
             int next;
 
+            // 部屋を作るスレッドからも登録されるので、ロックする
             public int AddTimerCallBack(Action<int> callback, int milliSec, bool onceExecute, bool immediate)
             {
-                Callbacks[++next] = callback;
-                return next;
+                lock (Callbacks)
+                {
+                    Callbacks[++next] = callback;
+                    if (onceExecute)
+                    {
+                        Once.Add(next);
+                    }
+                    return next;
+                }
             }
 
             public void RemoveTimerCallBack(int id)
             {
-                Callbacks.Remove(id);
+                lock (Callbacks)
+                {
+                    Callbacks.Remove(id);
+                    Once.Remove(id);
+                }
+            }
+
+            /// <summary>
+            /// 繰り返し呼ぶ処理の数です。
+            /// </summary>
+            public int RepeatCount
+            {
+                get
+                {
+                    lock (Callbacks)
+                    {
+                        return Callbacks.Count - Once.Count;
+                    }
+                }
+            }
+
+            /// <summary>
+            /// 1 回だけ呼ぶ処理を（あれば）古いものから 1 つ取り除いて呼びます。
+            /// </summary>
+            public bool RunOnce()
+            {
+                Action<int> callback;
+                lock (Callbacks)
+                {
+                    if (Once.Count == 0)
+                    {
+                        return false;
+                    }
+                    var id = Once.Min();
+                    callback = Callbacks[id];
+                    Callbacks.Remove(id);
+                    Once.Remove(id);
+                }
+                callback(0);
+                return true;
             }
         }
 
@@ -311,6 +364,67 @@ namespace UnitTests.Libraries
                     failed.Update();
                     return failedCount == 1;
                 }, TestEvents.Timeout));
+            }
+            finally
+            {
+                baseUrlField.SetValue(null, savedBaseUrl);
+            }
+        }
+
+        [Fact]
+        public void RoomList_RetriesUntilTheRoomIsCreated()
+        {
+            var baseUrlField = typeof(PPDMultiCommon.Web.WebManager).GetField("baseUrl", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            var savedBaseUrl = baseUrlField.GetValue(null);
+            using var scope = new WebTestScope();
+            baseUrlField.SetValue(null, scope.Server.BaseUrl + "/multi-api");
+            try
+            {
+                // 起動直後はサイトが応答しない（サイトのサーバーの再起動中など）
+                var siteUp = false;
+                scope.Server.On("/multi-api/createroom", _ => Volatile.Read(ref siteUp)
+                    ? TestWebServer.Xml("""<Root Token="t1" />""")
+                    : TestWebServer.Status(HttpStatusCode.BadGateway));
+                scope.Server.On("/multi-api/deleteroom", _ => TestWebServer.Status(HttpStatusCode.OK));
+                var webTimer = new ManualTimer();
+                var room = new PPDMultiCommon.Web.RoomInfo("host", "room", "", 1);
+                using var webServer = new PPDServer(TestEvents.FreePort(), new PPDMultiCommon.Web.WebManager(), room, webTimer) { ListenAddress = IPAddress.Loopback };
+                var failedCount = 0;
+                webServer.FailedToCreateRoom += (sender, e) => failedCount++;
+                int CreateCount() => scope.Server.Requests.Count(r => r.Path == "/multi-api/createroom");
+                bool WaitForRetry() => SpinWait.SpinUntil(() =>
+                {
+                    lock (webTimer.Callbacks)
+                    {
+                        return webTimer.Once.Count == 1;
+                    }
+                }, TestEvents.Timeout);
+
+                webServer.Start();
+                // 作れなければ知らせて、後でやり直す
+                Assert.True(WaitForRetry());
+                Assert.True(SpinWait.SpinUntil(() =>
+                {
+                    webServer.Update();
+                    return failedCount == 1;
+                }, TestEvents.Timeout));
+                Assert.Equal(1, webTimer.RepeatCount);
+
+                // やり直しても作れなければ、またやり直す（知らせるのは最初だけ）
+                Assert.True(webTimer.RunOnce());
+                Assert.True(WaitForRetry());
+                Assert.Equal(2, CreateCount());
+
+                // サイトが応答するようになれば作れて、人数を知らせ始める
+                Volatile.Write(ref siteUp, true);
+                Assert.True(webTimer.RunOnce());
+                Assert.True(SpinWait.SpinUntil(() => webTimer.RepeatCount == 2, TestEvents.Timeout));
+                Assert.Equal(3, CreateCount());
+                // 残るのは作れたことをログに書く処理だけで、やり直しはもう無い
+                Assert.True(webTimer.RunOnce());
+                Assert.False(webTimer.RunOnce());
+                webServer.Update();
+                Assert.Equal(1, failedCount);
             }
             finally
             {

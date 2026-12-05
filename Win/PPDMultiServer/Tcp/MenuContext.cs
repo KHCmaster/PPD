@@ -28,6 +28,10 @@ namespace PPDMultiServer.Tcp
         GameRule currentRule;
         readonly string version;
         int updateTimerID;
+        int createRetryTimerID;
+        // 部屋を作れなかったことを知らせたか（作れるまで何度もやり直すが、知らせるのは最初の 1 回だけ）
+        bool createRoomFailed;
+        volatile bool disposed;
         int pingTimerID;
         readonly Stopwatch stopWatch;
         long prepareStartTime;
@@ -254,11 +258,25 @@ namespace PPDMultiServer.Tcp
         {
             if (ContextManager.WebManager != null)
             {
-                var createRoomExecutor = new CreateRoomExecutor(ContextManager.WebManager, ContextManager.RoomInfo);
-                createRoomExecutor.Finished += CreateRoomExecutor_Finished;
-                createRoomExecutor.Start();
+                CreateRoom();
             }
             pingTimerID = ContextManager.TimerManager.AddTimerCallBack(PingTimerCallBack, 5000, false, true);
+        }
+
+        /// <summary>
+        /// 部屋を作り直すまでの時間（ミリ秒）です。
+        /// </summary>
+        internal const int CreateRoomRetryInterval = 15000;
+
+        private void CreateRoom()
+        {
+            if (disposed)
+            {
+                return;
+            }
+            var createRoomExecutor = new CreateRoomExecutor(ContextManager.WebManager, ContextManager.RoomInfo);
+            createRoomExecutor.Finished += CreateRoomExecutor_Finished;
+            createRoomExecutor.Start();
         }
 
         private void SendCommonSongInfo()
@@ -438,9 +456,11 @@ namespace PPDMultiServer.Tcp
 
         protected override void DisposeResource()
         {
+            disposed = true;
             if (ContextManager.WebManager != null)
             {
                 ContextManager.TimerManager.RemoveTimerCallBack(updateTimerID);
+                ContextManager.TimerManager.RemoveTimerCallBack(createRetryTimerID);
                 var deleteExecutor = new DeleteRoomExecutor(ContextManager.WebManager);
                 deleteExecutor.Start();
             }
@@ -450,14 +470,36 @@ namespace PPDMultiServer.Tcp
 
         void CreateRoomExecutor_Finished(object sender, EventArgs e)
         {
+            // 部屋を作るスレッドから呼ばれる。ログは書き込みが重ならないように、タイマー（Update と同じスレッド）から書く
             var executor = sender as ExecutorBase;
+
+            if (disposed)
+            {
+                // 作っている間に閉じたときは、閉じたときの削除より後に作れていることがあるので、もう一度消す
+                if (executor.Success)
+                {
+                    new DeleteRoomExecutor(ContextManager.WebManager).Start();
+                }
+                return;
+            }
 
             if (!executor.Success)
             {
-                ContextManager.Enqueue(new FailedToCreateRoomNetworkData());
+                // 起動直後にサイトがまだ応答しないときなど。作れるまで間を空けてやり直す
+                if (!createRoomFailed)
+                {
+                    createRoomFailed = true;
+                    ContextManager.Enqueue(new FailedToCreateRoomNetworkData());
+                }
+                createRetryTimerID = ContextManager.TimerManager.AddTimerCallBack(_ => CreateRoom(), CreateRoomRetryInterval, true, false);
             }
             else
             {
+                if (createRoomFailed)
+                {
+                    createRoomFailed = false;
+                    ContextManager.TimerManager.AddTimerCallBack(_ => ContextManager.Logger?.AddLog("Created room after retrying"), 1, true, false);
+                }
                 updateTimerID = ContextManager.TimerManager.AddTimerCallBack(UpdateTimerCallBack, 15000, false, true);
             }
         }
