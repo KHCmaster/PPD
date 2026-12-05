@@ -109,7 +109,7 @@ namespace PPD
             {
                 sound.AddSound(PPDSetting.DefaultSounds[i]);
             }
-            Form.MainForm.ClientSize = new System.Drawing.Size(PPDSetting.Setting.Width, PPDSetting.Setting.Height);
+            Form.MainForm.ClientSize = WindowClientSize;
             mouseManager = new MouseManager(Control, device.Offset, device.Scale);
             screenShotManager = new ScreenShotManager(device);
             sceneManager = new SceneManager(device)

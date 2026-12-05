@@ -43,6 +43,22 @@ namespace PPDFramework
         }
 
         /// <summary>
+        /// ウィンドウモードのときのクライアント領域の大きさ（ピクセル）を取得します。
+        /// PPD.ini の大きさは 96 DPI のときの大きさなので、DPI 対応のプロセスでは DPI に合わせて拡大します。
+        /// DPI 非対応のプロセスでは DeviceDpi が 96 になるので、PPD.ini の大きさのままです。
+        /// </summary>
+        protected System.Drawing.Size WindowClientSize
+        {
+            get
+            {
+                var dpi = Form.RenderForm.DeviceDpi;
+                return new System.Drawing.Size(
+                    (int)System.Math.Round(PPDSetting.Setting.Width * dpi / 96.0),
+                    (int)System.Math.Round(PPDSetting.Setting.Height * dpi / 96.0));
+            }
+        }
+
+        /// <summary>
         /// ウィンドウが表示されたときの処理です。
         /// </summary>
         protected virtual void OnWindowShown()
@@ -65,8 +81,9 @@ namespace PPDFramework
             var height = 0;
             if (!FullScreen)
             {
-                width = PPDSetting.Setting.Width;
-                height = PPDSetting.Setting.Height;
+                var size = WindowClientSize;
+                width = size.Width;
+                height = size.Height;
             }
             else
             {

@@ -25,6 +25,11 @@ namespace PPD
         [STAThread]
         static void Main(string[] args)
         {
+            // OS の拡大率が 100% でないときに、Windows に引き伸ばされてぼやけないようにする。
+            // モニタごとの DPI（PerMonitorV2）にしないのは、モニタを移るとクライアント領域の大きさが変わり、
+            // バックバッファーやマウスの座標の変換と合わなくなるため（その場合は Windows が拡大する）
+            // ウィンドウを作るより前に呼ぶ必要がある
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
             AsmDir = Directory.GetParent(Assembly.GetExecutingAssembly().Location).FullName;
 #if DEBUG
             try
