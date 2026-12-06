@@ -931,7 +931,7 @@ namespace UnitTests.Graphics
             Select(near, 1, ButtonType.Square, 6, ButtonType.L);
             Select(all, 1, ButtonType.Square, 6, ButtonType.L);
             AssertSameDrawing(40);
-            Assert.True(graphics.Render(nearDrawer).Any(p => GraphicsDevice.Rgb(p) == (255, 0, 0)));
+            Assert.Contains(graphics.Render(nearDrawer), p => GraphicsDevice.Rgb(p) == (255, 0, 0));
         }
     }
 }
