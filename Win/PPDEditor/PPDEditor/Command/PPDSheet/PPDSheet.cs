@@ -38,6 +38,30 @@ namespace PPDEditor.Command.PPDSheet
         readonly CommandManager commandManager;
         const int buttonnum = 10;
 
+        // 毎フレームの更新と描画で、時間の近いマークだけを見るための状態。
+        // activeGroups は、更新が要るマーク（Mark.IsActive）がある時間の、data2 の番号（小さい順）
+        List<int> activeGroups = [];
+        List<int> nextActiveGroups = [];
+        bool fullUpdateRequired = true;
+        float lastUpdateTime;
+        float lastBp;
+        EventManagerViewModel lastEvents;
+        int lastEventsVersion;
+        Mark[] sortedMarks = new Mark[buttonnum];
+        readonly bool[] areaRows = new bool[buttonnum];
+        // 見え始める時間などを比べるときの、float の誤差のための余裕（秒）
+        const float WindowMargin = 0.01f;
+
+        /// <summary>
+        /// 以前と同じく、毎フレームすべてのマークを更新して描くかです（テストで、時間の近いマークだけを見たときと比べるため）。
+        /// </summary>
+        internal bool AlwaysFullUpdate { get; set; }
+
+        /// <summary>
+        /// 最後の UpdateMark で更新した時間（data2 の要素）の数です（テストで使う）。
+        /// </summary>
+        internal int UpdatedGroupCount { get; private set; }
+
         /// <summary>
         /// 時間軸に表示している行（範囲選択で使う）を返します。テストで差し替えます。
         /// </summary>
@@ -97,6 +121,67 @@ namespace PPDEditor.Command.PPDSheet
             {
                 data2.Remove(remove);
             }
+
+            // 番号が変わり、マークが増えたり時間が変わったりしたので、次の更新ではすべてのマークを見る
+            fullUpdateRequired = true;
+            activeGroups.Clear();
+            for (int i = 0; i < data2.Count; i++)
+            {
+                if (HasActiveMark(data2.Values[i]))
+                {
+                    activeGroups.Add(i);
+                }
+            }
+        }
+
+        private static bool HasActiveMark(SameTimingMarks marks)
+        {
+            for (int i = 0; i < marks.Count; i++)
+            {
+                if (marks[i].IsActive)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // keys（小さい順）で、value 以上の最初の番号
+        private static int LowerBound(IList<float> keys, float value)
+        {
+            int low = 0, high = keys.Count;
+            while (low < high)
+            {
+                var middle = (low + high) >> 1;
+                if (keys[middle] < value)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+            return low;
+        }
+
+        // keys（小さい順）で、value より大きい最初の番号
+        private static int UpperBound(IList<float> keys, float value)
+        {
+            int low = 0, high = keys.Count;
+            while (low < high)
+            {
+                var middle = (low + high) >> 1;
+                if (keys[middle] <= value)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+            return low;
         }
 
         public float BPM
@@ -430,97 +515,217 @@ namespace PPDEditor.Command.PPDSheet
             var command = new SwapLineCommand(data, first, second);
             commandManager.AddCommand(command);
         }
-        public bool[] UpdateMark(float time, float speedscale)
+        /// <summary>
+        /// マークを時間に合わせて更新します。
+        /// </summary>
+        /// <param name="time">今の時間です。</param>
+        /// <param name="speedscale">マークの速さの倍率です。</param>
+        /// <param name="triggerLead">マークの時間のどれだけ前から、通り過ぎた（音を鳴らす）とするか（秒）です。</param>
+        /// <returns>ボタンごとの、音を鳴らすかどうかです。</returns>
+        /// <remarks>
+        /// 以前は毎フレームすべてのマークを更新していたので、マークの多い譜面ではフレームが遅くなり、音が遅れていた。
+        /// 今は、更新が要るマーク（見えているマークと、長押しの途中のマーク）と、前のフレームの時間から見え始める時間までのマークだけを更新する。
+        /// ほかのマークは見えないままで音も鳴らないので、更新しなくても結果は変わらない。
+        /// 時間が戻ったときと、マーク・イベント・速さが変わったときは、すべてのマークを更新する。
+        /// </remarks>
+        public bool[] UpdateMark(float time, float speedscale, float triggerLead = Mark.DefaultTriggerLead)
         {
             bool[] ret = new bool[buttonnum];
-            if (data2 != null)
+            var em = GetEvents();
+            var bp = speedscale * bpm;
+            // マークが見え始めるのは、マークの時間の 2 * 130 / bp 秒（BPM 130 で 2 秒）前から（Mark.Update と同じ）
+            var appearTime = 2 * Mark.defaultbpm / bp;
+            var full = fullUpdateRequired || AlwaysFullUpdate || em != lastEvents || em.EventsVersion != lastEventsVersion ||
+                bp != lastBp || !(time >= lastUpdateTime) || !(appearTime > 0 && appearTime < float.PositiveInfinity);
+            // 最初のイベントより前のマークは、最初のイベントに従う（以前と同じ）
+            var firstEvent = em.GetEvent(0) ?? new EventData();
+            nextActiveGroups.Clear();
+            UpdatedGroupCount = 0;
+            if (full)
             {
-                var em = GetEvents();
-                var last = em.GetEvent(0);
-                last ??= new EventData();
-                foreach (KeyValuePair<float, SameTimingMarks> pair in data2)
+                for (int i = 0; i < data2.Count; i++)
                 {
-                    var current = em.GetEvent(pair.Key);
-                    if (last != current && current != null)
+                    UpdateGroup(i, em, firstEvent, time, bp, triggerLead, ret);
+                }
+            }
+            else
+            {
+                // 前のフレームから今までに時間を過ぎたマークから、見え始めるマークまで。
+                // 止まっている間があると、マークにとっての今の時間はその分だけ先に進む（GetCorrectTime）
+                var keys = data2.Keys;
+                var start = LowerBound(keys, lastUpdateTime - triggerLead - WindowMargin);
+                var end = UpperBound(keys, time + em.TotalStopDuration + appearTime + WindowMargin);
+                var index = 0;
+                for (; index < activeGroups.Count && activeGroups[index] < start; index++)
+                {
+                    UpdateGroup(activeGroups[index], em, firstEvent, time, bp, triggerLead, ret);
+                }
+                for (int i = start; i < end; i++)
+                {
+                    UpdateGroup(i, em, firstEvent, time, bp, triggerLead, ret);
+                }
+                for (; index < activeGroups.Count; index++)
+                {
+                    if (activeGroups[index] >= end)
                     {
-                        last = current;
-                    }
-                    foreach (Mark mk in pair.Value)
-                    {
-                        if (mk is ExMark exmk)
-                        {
-                            ret[(int)mk.Type] |= (exmk.ExUpdate(em.GetCorrectTime(time, mk.Time), speedscale * bpm,
-                                last.DisplayState, last.NoteType, last.SlideScale, em.ReleaseSound((int)mk.Type), pair.Value.SameTimings) == 1);
-                        }
-                        else
-                        {
-                            ret[(int)mk.Type] |= (mk.Update(em.GetCorrectTime(time, mk.Time), speedscale * bpm,
-                                last.DisplayState, last.NoteType, pair.Value.SameTimings) == 1);
-                        }
-                        mk.GraphicUpdate();
+                        UpdateGroup(activeGroups[index], em, firstEvent, time, bp, triggerLead, ret);
                     }
                 }
             }
+            (activeGroups, nextActiveGroups) = (nextActiveGroups, activeGroups);
+            fullUpdateRequired = false;
+            lastUpdateTime = time;
+            lastBp = bp;
+            lastEvents = em;
+            lastEventsVersion = em.EventsVersion;
             return ret;
         }
+
+        // data2 の index 番目の、同じ時間のマークを更新します
+        private void UpdateGroup(int index, EventManagerViewModel em, EventData firstEvent, float time, float bp, float triggerLead, bool[] ret)
+        {
+            UpdatedGroupCount++;
+            var marks = data2.Values[index];
+            var eventIndex = em.GetEventIndex(data2.Keys[index]);
+            var ev = eventIndex >= 0 ? em.EventAt(eventIndex) : firstEvent;
+            var active = false;
+            for (int i = 0; i < marks.Count; i++)
+            {
+                var mk = marks[i];
+                if (mk is ExMark exmk)
+                {
+                    ret[(int)mk.Type] |= exmk.ExUpdate(em.GetCorrectTime(time, mk.Time), bp,
+                        ev.DisplayState, ev.NoteType, ev.SlideScale, em.ReleaseSound((int)mk.Type), marks.SameTimings, triggerLead) == 1;
+                }
+                else
+                {
+                    ret[(int)mk.Type] |= mk.Update(em.GetCorrectTime(time, mk.Time), bp,
+                        ev.DisplayState, ev.NoteType, marks.SameTimings, triggerLead) == 1;
+                }
+                mk.GraphicUpdate();
+                active |= mk.IsActive;
+            }
+            if (active)
+            {
+                nextActiveGroups.Add(index);
+            }
+        }
+
+        /// <summary>
+        /// マークを描きます。
+        /// </summary>
+        /// <remarks>
+        /// 見えているマークがある時間（UpdateMark で更新が要るとした時間）と、範囲選択の中の時間だけを、時間の順に描く。
+        /// ほかの時間のマークは見えていないので、以前もなにも描いていなかった。
+        /// </remarks>
         public void DrawMark()
         {
-            if (data2 != null)
+            float minx = -1, maxx = -1;
+            int areaStart = 0, areaEnd = 0;
+            Array.Clear(areaRows);
+            if (AreaSelectionEnabled && recstart.Y != -1 && recend.Y != -1)
             {
-                int miny = -1, maxy = -1;
-                float minx = -1, maxx = -1;
-                var areaDraws = new Dictionary<int, bool>();
-                if (AreaSelectionEnabled && recstart.Y != -1 && recend.Y != -1)
+                var miny = Math.Min(recstart.Y, recend.Y);
+                var maxy = Math.Max(recstart.Y, recend.Y);
+                minx = Math.Min(recstart.X, recend.X);
+                maxx = Math.Max(recstart.X, recend.X);
+                var rows = GetVisibleRows();
+                for (int i = miny; i < Math.Min(maxy + 1, rows.Length); i++)
                 {
-                    miny = Math.Min(recstart.Y, recend.Y);
-                    maxy = Math.Max(recstart.Y, recend.Y);
-                    minx = Math.Min(recstart.X, recend.X);
-                    maxx = Math.Max(recstart.X, recend.X);
-                    var rows = GetVisibleRows();
-                    for (int i = miny; i < Math.Min(maxy + 1, rows.Length); i++)
+                    if (rows[i] >= 0 && rows[i] < areaRows.Length)
                     {
-                        areaDraws.Add(rows[i], true);
+                        areaRows[rows[i]] = true;
                     }
                 }
+                areaStart = LowerBound(data2.Keys, minx);
+                areaEnd = UpperBound(data2.Keys, maxx);
+            }
 
-                dataForColorDraw.Clear();
-                var events = GetEvents();
-                var last = events.GetEvent(0);
-                int[] drawingOrder = last != null ? last.DrawingOrder : defaultDrawingOrder;
-                foreach (KeyValuePair<float, SameTimingMarks> pair in data2)
+            dataForColorDraw.Clear();
+            var events = GetEvents();
+            var last = events.GetEvent(0);
+            int[] drawingOrder = last != null ? last.DrawingOrder : defaultDrawingOrder;
+            if (AlwaysFullUpdate)
+            {
+                for (int i = 0; i < data2.Count; i++)
                 {
-                    var current = events.GetEvent(pair.Key);
-                    if (last != current && current != null)
+                    DrawGroup(i);
+                }
+            }
+            else
+            {
+                var index = 0;
+                for (; index < activeGroups.Count && activeGroups[index] < areaStart; index++)
+                {
+                    DrawGroup(activeGroups[index]);
+                }
+                for (int i = areaStart; i < areaEnd; i++)
+                {
+                    DrawGroup(i);
+                }
+                for (; index < activeGroups.Count; index++)
+                {
+                    if (activeGroups[index] >= areaEnd)
                     {
-                        drawingOrder = current.DrawingOrder;
-                        last = current;
-                    }
-                    foreach (Mark mk in pair.Value.OrderByDescending(m => drawingOrder[(int)m.Type]))
-                    {
-                        if (mk.Hidden)
-                        {
-                            if (areaDraws.ContainsKey((int)mk.Type) && minx <= mk.Time && mk.Time <= maxx)
-                            {
-                                mk.DrawOnlyMark();
-                            }
-                        }
-                        else
-                        {
-                            dataForColorDraw.Add(mk);
-                            mk.Draw();
-                        }
+                        DrawGroup(activeGroups[index]);
                     }
                 }
-                foreach (Mark mk in dataForColorDraw)
+            }
+            foreach (Mark mk in dataForColorDraw)
+            {
+                if (mk is ExMark exmk)
                 {
-                    if (mk is ExMark exmk)
-                    {
-                        exmk.GageDraw();
-                    }
+                    exmk.GageDraw();
                 }
-                foreach (Mark mk in dataForColorDraw)
+            }
+            foreach (Mark mk in dataForColorDraw)
+            {
+                mk.ColorDraw();
+            }
+
+            void DrawGroup(int groupIndex)
+            {
+                var eventIndex = events.GetEventIndex(data2.Keys[groupIndex]);
+                var current = eventIndex >= 0 ? events.EventAt(eventIndex) : null;
+                if (last != current && current != null)
                 {
-                    mk.ColorDraw();
+                    drawingOrder = current.DrawingOrder;
+                    last = current;
+                }
+                // 描く順番の大きい順に並べる（同じなら元の順。以前の OrderByDescending と同じ）
+                var marks = data2.Values[groupIndex];
+                var count = marks.Count;
+                if (sortedMarks.Length < count)
+                {
+                    sortedMarks = new Mark[count];
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    var mk = marks[i];
+                    var order = drawingOrder[(int)mk.Type];
+                    var j = i;
+                    for (; j > 0 && drawingOrder[(int)sortedMarks[j - 1].Type] < order; j--)
+                    {
+                        sortedMarks[j] = sortedMarks[j - 1];
+                    }
+                    sortedMarks[j] = mk;
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    var mk = sortedMarks[i];
+                    sortedMarks[i] = null;
+                    if (mk.Hidden)
+                    {
+                        if (areaRows[(int)mk.Type] && minx <= mk.Time && mk.Time <= maxx)
+                        {
+                            mk.DrawOnlyMark();
+                        }
+                    }
+                    else
+                    {
+                        dataForColorDraw.Add(mk);
+                        mk.Draw();
+                    }
                 }
             }
         }

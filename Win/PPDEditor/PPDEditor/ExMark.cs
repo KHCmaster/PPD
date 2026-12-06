@@ -51,7 +51,12 @@ namespace PPDEditor
             };
             holdoffset = new Vector2(a, b);
         }
-        public int ExUpdate(float ctime, float bp, DisplayState dstate, NoteType noteType, float slideScale, bool releasesound, int sameTimingMarks)
+        /// <summary>
+        /// 時間に合わせて、表示を変えます。
+        /// </summary>
+        /// <param name="triggerLead">マークの時間（始まりと終わり）のどれだけ前から、通り過ぎた（音を鳴らす）とするか（秒）です。</param>
+        /// <returns>音を鳴らすときは 1 です。</returns>
+        public int ExUpdate(float ctime, float bp, DisplayState dstate, NoteType noteType, float slideScale, bool releasesound, int sameTimingMarks, float triggerLead = DefaultTriggerLead)
         {
             NoteType = noteType;
             SlideScale = slideScale;
@@ -59,11 +64,11 @@ namespace PPDEditor
             int ret = 0;
             if (noteType == NoteType.AC || (noteType == NoteType.ACFT && !IsScratch))
             {
-                if (!Hidden && ctime - this.time >= -autowidth)
+                if (!Hidden && ctime - this.time >= -triggerLead)
                 {
                     ret = 1;
                 }
-                if (ctime - this.time >= -autowidth)
+                if (ctime - this.time >= -triggerLead)
                 {
                     Hidden = true;
                     return ret;
@@ -71,17 +76,17 @@ namespace PPDEditor
             }
             else
             {
-                if (!Hidden && ctime - this.Time >= -autowidth && lasttime < this.Time && !played)
+                if (!Hidden && ctime - this.Time >= -triggerLead && lasttime < this.Time && !played)
                 {
                     ret = 1;
                     played = true;
                 }
             }
             lasttime = ctime;
-            if (ctime - this.EndTime >= -autowidth)
+            if (ctime - this.EndTime >= -triggerLead)
             {
                 Hidden = true;
-                if (played && (releasesound || noteType == NoteType.ACFT) && ctime - this.EndTime >= -autowidth)
+                if (played && (releasesound || noteType == NoteType.ACFT) && ctime - this.EndTime >= -triggerLead)
                 {
                     ret = 1;
                 }
@@ -371,6 +376,14 @@ namespace PPDEditor
             {
                 return endtime - time;
             }
+        }
+
+        /// <summary>
+        /// 見えていなくても、始まりの音を鳴らした長押しは、終わり（離したときの音）まで更新が要ります。
+        /// </summary>
+        public override bool IsActive
+        {
+            get { return !Hidden || played; }
         }
 
         public int ExCount

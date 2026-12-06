@@ -66,6 +66,29 @@ namespace UnitTests.Graphics
             Assert.Equal(0, Update(10.1f));
         }
 
+        [Fact]
+        public void Update_TriggerLead()
+        {
+            // 音を鳴らすのは、マークの時間の triggerLead 秒前から（既定は以前と同じ 1/120 秒）
+            var mark = NewMark(ButtonType.Circle);
+            mark.Update(9, Bpm, DisplayState.Normal, NoteType.Normal, 0);
+            Assert.Equal(0, mark.Update(9.995f, Bpm, DisplayState.Normal, NoteType.Normal, 0, triggerLead: 0.003f));
+            Assert.False(mark.Hidden);
+            Assert.Equal(1, mark.Update(9.995f, Bpm, DisplayState.Normal, NoteType.Normal, 0));
+            Assert.True(mark.IsActive is false);
+
+            // 長押しは、始まりも終わりも同じ
+            var hold = NewExMark(ButtonType.Circle);
+            int Update(float time) => hold.ExUpdate(time, Bpm, DisplayState.Normal, NoteType.Normal, 1, true, 0, triggerLead: 0.003f);
+            Update(0.5f);
+            Assert.Equal(0, Update(0.995f));
+            Assert.Equal(1, Update(0.999f));
+            Assert.True(hold.IsActive);
+            Assert.Equal(0, Update(2.995f));
+            Assert.Equal(1, Update(2.998f));
+            Assert.False(hold.IsActive);
+        }
+
         [Theory]
         [InlineData(DisplayState.Sudden, 9, true)]
         [InlineData(DisplayState.Sudden, 9.6f, false)]

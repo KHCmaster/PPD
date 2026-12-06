@@ -389,12 +389,12 @@ namespace PPDEditor.Controls
             ppdsheet.Swap((ButtonType)first, (ButtonType)second);
             DrawAndRefresh();
         }
-        public bool[] UpdateMark(double time)
+        public bool[] UpdateMark(double time, float triggerLead)
         {
             bool[] ret = new bool[10];
             foreach (var sheet in WindowUtility.LayerManager.Sheets)
             {
-                var temp = sheet.UpdateMark((float)time, speedScale);
+                var temp = sheet.UpdateMark((float)time, speedScale, triggerLead);
                 for (int j = 0; j < ret.Length; j++)
                 {
                     ret[j] |= temp[j];

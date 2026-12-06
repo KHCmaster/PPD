@@ -13,7 +13,11 @@ namespace PPDEditor
     public class Mark : GameComponent
     {
         public const float defaultbpm = 130;
-        protected const float autowidth = 1 / 120f;
+
+        /// <summary>
+        /// マークの時間のどれだけ前から音を鳴らすか（秒）の、以前からの値です（60 fps のフレームの間隔の半分）。
+        /// </summary>
+        public const float DefaultTriggerLead = 1 / 120f;
         protected float x;
         protected float y;
         protected float angle;
@@ -70,16 +74,21 @@ namespace PPDEditor
             SameTimingMarks = sameTimingMarks;
         }
 
-        public int Update(float ctime, float bp, DisplayState dstate, NoteType noteType, int sameTimingMarks)
+        /// <summary>
+        /// 時間に合わせて、表示を変えます。
+        /// </summary>
+        /// <param name="triggerLead">マークの時間のどれだけ前から、通り過ぎた（音を鳴らす）とするか（秒）です。</param>
+        /// <returns>音を鳴らすときは 1 です。</returns>
+        public int Update(float ctime, float bp, DisplayState dstate, NoteType noteType, int sameTimingMarks, float triggerLead = DefaultTriggerLead)
         {
             NoteType = noteType;
             UpdateSameTimingMarks(sameTimingMarks);
             int ret = 0;
-            if (!Hidden && ctime - this.time >= -autowidth)
+            if (!Hidden && ctime - this.time >= -triggerLead)
             {
                 ret = 1;
             }
-            if (ctime - this.time >= -autowidth)
+            if (ctime - this.time >= -triggerLead)
             {
                 Hidden = true;
                 return ret;
@@ -367,6 +376,15 @@ namespace PPDEditor
         {
             get;
             set;
+        }
+
+        /// <summary>
+        /// 時間が進むたびに更新が要るか（見えているか、長押しの途中か）を取得します。
+        /// これが false のマークは、時間が近づくまで更新しなくても見た目と音が変わりません。
+        /// </summary>
+        public virtual bool IsActive
+        {
+            get { return !Hidden; }
         }
 
         public uint ID

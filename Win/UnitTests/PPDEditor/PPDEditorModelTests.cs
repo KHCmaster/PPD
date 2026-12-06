@@ -156,6 +156,43 @@ namespace UnitTests.PPDEditor
             Assert.Equal(6, list.GetCorrectTime(6, 10));
             // 止まる前のマークには関係ない
             Assert.Equal(1, list.GetCorrectTime(1, 2));
+            Assert.Equal(3, list.TotalStopDuration);
+
+            list.Add(7, new EventData { MoveState = MoveState.Stop });
+            list.Add(7.5f, new EventData { MoveState = MoveState.Normal });
+            Assert.Equal(3.5f, list.TotalStopDuration);
+            list.Clear();
+            Assert.Equal(0, list.TotalStopDuration);
+        }
+
+        [Fact]
+        public void Version_ChangesWithEvents()
+        {
+            var list = Create();
+            var versions = new System.Collections.Generic.List<int> { list.Version };
+            void Changed()
+            {
+                Assert.DoesNotContain(list.Version, versions);
+                versions.Add(list.Version);
+            }
+
+            list.Add(5, new EventData());
+            Changed();
+            list.Move(5, 6);
+            Changed();
+            list.ReplaceAt(1, new EventData { NoteType = NoteType.AC });
+            Changed();
+            list.SetInitialBpm(80);
+            Changed();
+            list.Data = list.Data;
+            Changed();
+            list.RemoveAt(1);
+            Changed();
+            list.Clear();
+            Changed();
+            // 変えなかったときは同じ
+            Assert.False(list.Move(1, 2));
+            Assert.Equal(versions[^1], list.Version);
         }
 
         [Fact]
