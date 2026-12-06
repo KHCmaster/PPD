@@ -87,6 +87,33 @@ namespace UnitTests.Graphics
         }
 
         [Fact]
+        public void InsertLayerAbove_CopiesSettingsAndSelectsTheNewLayer()
+        {
+            layers.AddLayer("top", 130, 0, 150, true, DisplayLineMode.Fourth, DisplayBeatType.Fourth);
+            var source = layers.Layers[0];
+            source.PPDData.AddMark(1, (int)ButtonType.Circle, false);
+            layers.SetSelectedBpm(180);
+            var sheet = source.PPDData;
+            (sheet.BPMStart, sheet.DisplayWidth, sheet.DisplayMode, sheet.BeatType) = (0.25f, 200, DisplayLineMode.Eigth, DisplayBeatType.Third);
+            var changed = 0;
+            layers.Changed += (sender, e) => changed++;
+
+            var layer = layers.InsertLayerAbove(source, "auto");
+
+            // 保存する順で元のレイヤーの次（表示する順で上）
+            Assert.Equal([source, layer, layers.Layers[2]], layers.Layers);
+            Assert.Equal(["top", "auto"], layers.DisplayLayers.Take(2).Select(l => l.DisplayName));
+            Assert.Same(layer, layers.SelectedLayer);
+            Assert.False(source.IsSelected);
+            Assert.Equal("auto", layer.PPDData.DisplayName);
+            Assert.Equal((180f, 0.25f, 200, DisplayLineMode.Eigth, DisplayBeatType.Third),
+                (layer.PPDData.BPM, layer.PPDData.BPMStart, layer.PPDData.DisplayWidth, layer.PPDData.DisplayMode, layer.PPDData.BeatType));
+            Assert.Equal(source.BPM, layer.BPM);
+            Assert.Empty(layer.PPDData.GetSortedData());
+            Assert.Equal(1, changed);
+        }
+
+        [Fact]
         public void Stats_CountNormalAndLongMarks()
         {
             var sheet = layers.Layers[0].PPDData;

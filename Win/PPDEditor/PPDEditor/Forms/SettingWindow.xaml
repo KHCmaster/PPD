@@ -28,12 +28,12 @@
         </Grid.ColumnDefinitions>
         <ListBox SelectedIndex="{Binding PageIndex}">
             <ListBoxItem Content="{Binding Texts[General]}" />
-            <ListBoxItem Content="{Binding Texts[ShortcutKey]}" />
+            <ListBoxItem AutomationProperties.AutomationId="ShortcutKeyPageItem" Content="{Binding Texts[ShortcutKey]}" />
             <ListBoxItem Content="{Binding Texts[EnvironmentVariable]}" />
         </ListBox>
         <DockPanel Grid.Column="1">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,12">
-                <Button Content="OK" Width="75" Height="23" Command="{Binding OkCommand}" />
+                <Button AutomationProperties.AutomationId="SettingOkButton" Content="OK" Width="75" Height="23" Command="{Binding OkCommand}" />
                 <Button Content="Cancel" Width="75" Height="23" Margin="18,0,0,0" IsCancel="True" />
             </StackPanel>
             <Grid>

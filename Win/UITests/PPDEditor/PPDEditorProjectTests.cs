@@ -192,12 +192,6 @@ namespace UITests.PPDEditor
             Assert.Equal(2, Directory.GetFiles(Path.GetDirectoryName(LayerFile), "*.ppd").Length);
         }
 
-        static void Press(params FlaUI.Core.WindowsAPI.VirtualKeyShort[] keys)
-        {
-            FlaUI.Core.Input.Keyboard.TypeSimultaneously(keys);
-            FlaUI.Core.Input.Wait.UntilInputIsProcessed();
-        }
-
         [Fact]
         public void TimelineShortcutsAndWheel()
         {

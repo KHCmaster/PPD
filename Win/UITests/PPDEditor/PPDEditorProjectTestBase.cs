@@ -15,6 +15,7 @@ namespace UITests.PPDEditor
     /// ドックは、ゲームの画面を真ん中、タイムラインを下（高さ 300）、プロパティを右に置き、テストで使うドックは真ん中の右に（上下に分けて）大きく置く。
     /// 小さくドックしていると、中を探すのに時間がかかり、不安定になるため。
     /// 浮かせると、AvalonDock は中身を別のウィンドウに入れるので、UI Automation から中が見えない。
+    /// ショートカットキーの設定（PPDEditor_keybind.ini）はコピーせず、既定のキーにする（開発で使って変えたキーに左右されないように）。
     /// </remarks>
     public abstract class PPDEditorProjectTestBase : IDisposable
     {
@@ -27,7 +28,7 @@ namespace UITests.PPDEditor
         {
             session = AppSession.Start(Path.Combine("PPDEditor", "PPDEditor"), "PPDEditor.exe", new AppStartOptions
             {
-                ExcludedFiles = ["Projects", "projectcache.dat", "PPDFramework.setting.db", "PPDUpdater.ini", "dockforminfo.xml"],
+                ExcludedFiles = ["Projects", "projectcache.dat", "PPDFramework.setting.db", "PPDUpdater.ini", "dockforminfo.xml", "PPDEditor_keybind.ini"],
                 MainWindowTitle = "PPDEditor",
                 StartupTimeout = TimeSpan.FromMinutes(1),
                 Prepare = directory =>
@@ -35,6 +36,12 @@ namespace UITests.PPDEditor
                     workDirectory = directory;
                     File.WriteAllText(Path.Combine(directory, "dockforminfo.xml"), CreateLayout(largeDocks));
                     WriteSilentWave(Path.Combine(directory, "sound.wav"), seconds: 3);
+                },
+                Environment =
+                {
+                    // ネットワークにはつながない（自動配置のモデルのダウンロードなど）。つなごうとしても、使えないプロキシで失敗する
+                    ["HTTP_PROXY"] = "http://127.0.0.1:9",
+                    ["HTTPS_PROXY"] = "http://127.0.0.1:9",
                 },
             });
             try
@@ -178,6 +185,15 @@ namespace UITests.PPDEditor
         protected void SetBeatWidth()
         {
             session.Find("DisplayWidthBox").AsTextBox().Text = BeatWidth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// キーを同時に押します（修飾キーは先に押して、後に離す）。
+        /// </summary>
+        protected static void Press(params FlaUI.Core.WindowsAPI.VirtualKeyShort[] keys)
+        {
+            FlaUI.Core.Input.Keyboard.TypeSimultaneously(keys);
+            FlaUI.Core.Input.Wait.UntilInputIsProcessed();
         }
 
         protected void Save()

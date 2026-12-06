@@ -51,15 +51,17 @@ namespace UnitTests.PPDEditor
             manager.ClearShortcut();
             manager.RegisterShortcut(new ShortcutInfo(Keys.F5, false, true, true, ShortcutType.Redo));
             manager.RegisterShortcut(new ShortcutInfo(Keys.F6, true, false, false, "script.fsml"));
+            manager.RegisterShortcut(new ShortcutInfo(Keys.A, true, true, false, ShortcutType.AutoPlaceSelection));
             EditorSettingsStore.SaveShortcuts(manager);
             // 読めない行は飛ばす
             File.AppendAllText(folder.Combine("PPDEditor_keybind.ini"), "broken" + Environment.NewLine);
 
             var loaded = new ShortcutManager();
             EditorSettingsStore.LoadShortcuts(loaded);
-            Assert.Equal(2, loaded.Shortcuts.Length);
+            Assert.Equal(3, loaded.Shortcuts.Length);
             Assert.Equal(ShortcutType.Redo, loaded.GetShortcut(Keys.F5, true, false, true).ShortcutType);
             Assert.Equal("script.fsml", loaded.GetShortcut(Keys.F6, false, true, false).ScriptPath);
+            Assert.Equal(ShortcutType.AutoPlaceSelection, loaded.GetShortcut(Keys.A, true, true, false).ShortcutType);
         }
 
         [Fact]

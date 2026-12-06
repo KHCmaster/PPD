@@ -4,6 +4,12 @@ using System.Windows.Forms;
 
 namespace PPDEditor
 {
+    /// <summary>
+    /// ショートカットキーを割り当てられるコマンドです。
+    /// </summary>
+    /// <remarks>
+    /// 名前をショートカットのファイルに保存し、設定のダイアログでは名前を言語のファイルのキーにして表示する（名前は変えない）。
+    /// </remarks>
     public enum ShortcutType
     {
         None = 0,
@@ -55,6 +61,14 @@ namespace PPDEditor
         InterpolateAngleClockwise,
         InterpolateAngleUnclockwise,
         InterpolatePosition,
+        AssignID,
+        DeassignID,
+        SwapLine,
+        ForceFitLayer,
+        ForceFitSelection,
+        AutoPlaceSelection,
+        AutoPlaceLayer,
+        ShowAutoPlacementSettings,
         Custom = Int32.MaxValue,
     }
 

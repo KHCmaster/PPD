@@ -262,7 +262,8 @@ namespace PPDEditor
         {
             var commanParameters = new Dictionary<string, string>();
             var keys = new HashSet<string>();
-            foreach (var pair in marks[0].Parameters)
+            // 自動配置の印（AutoPlacementFlag）は画面に出さない
+            foreach (var pair in AutoPlacementFlag.Visible(marks[0].Parameters))
             {
                 commanParameters[pair.Key] = pair.Value;
                 keys.Add(pair.Key);
@@ -270,7 +271,7 @@ namespace PPDEditor
             foreach (var m in marks.Skip(1))
             {
                 var temp = new Dictionary<string, string>();
-                var parameters = m.Parameters;
+                var parameters = AutoPlacementFlag.Visible(m.Parameters);
                 foreach (var pair in parameters)
                 {
                     temp.Add(pair.Key, pair.Value);

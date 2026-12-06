@@ -50,6 +50,10 @@
                             </HierarchicalDataTemplate>
                         </MenuItem.ItemTemplate>
                     </MenuItem>
+                    <Separator />
+                    <!-- 範囲を選んでいるときだけ押せる（メニューを開いたときに確かめる） -->
+                    <MenuItem AutomationProperties.AutomationId="TimeLineAutoPlaceMenuItem" Header="{Binding Texts[APReplaceSelectionMenu]}" Command="{Binding AutoPlaceSelectionCommand}" />
+                    <MenuItem AutomationProperties.AutomationId="TimeLineAutoPlacementSettingsMenuItem" Header="{Binding Texts[APShowSettings]}" Command="{Binding ShowAutoPlacementSettingsCommand}" />
                 </ContextMenu>
             </controls:Seekmain.ContextMenu>
         </controls:Seekmain>

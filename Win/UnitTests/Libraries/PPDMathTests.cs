@@ -18,7 +18,7 @@ namespace UnitTests.Libraries
     {
         const int Count = 200;
 
-        // 毎回同じ値になるように、種を決めた乱数を使う
+        // 毎回同じ値になるように、シードを決めた乱数を使う
         static IEnumerable<Random> Randoms()
         {
             var random = new Random(12345);

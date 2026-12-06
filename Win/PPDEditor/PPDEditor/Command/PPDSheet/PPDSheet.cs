@@ -287,6 +287,20 @@ namespace PPDEditor.Command.PPDSheet
             }
         }
 
+        /// <summary>
+        /// 範囲を選んでいるか（選び始めていて、時間の幅がある）です。
+        /// </summary>
+        /// <remarks>
+        /// <see cref="AreaSelectionEnabled"/> は時間の幅だけを見るので、マークを置いたり選んだりして範囲を消したとき（始まりを -1 にする）も true のことがある。
+        /// </remarks>
+        public bool HasAreaSelection
+        {
+            get
+            {
+                return recstart.X != -1 && recstart.Y != -1 && AreaSelectionEnabled;
+            }
+        }
+
         public int[] FocusedMark
         {
             get
@@ -1246,6 +1260,8 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         var newexmk = CreateExMark(exmk.Position.X, exmk.Position.Y, (ButtonType)num, exmk.Time, exmk.EndTime, exmk.Rotation, GetCorrectID(mk));
                         newexmk.CopyParameters(exmk);
+                        // ボタンを変えたコピーは自動配置のままではない
+                        AutoPlacementFlag.Remove(newexmk);
                         var command = new AddMarkCommand(data, newexmk);
                         commandManager.AddCommand(command);
                         focusedmark[0] = num;
@@ -1255,6 +1271,7 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         var newmk = CreateMark(mk.Position.X, mk.Position.Y, (ButtonType)num, mk.Time, mk.Rotation, GetCorrectID(mk));
                         newmk.CopyParameters(mk);
+                        AutoPlacementFlag.Remove(newmk);
                         var command = new AddMarkCommand(data, newmk);
                         commandManager.AddCommand(command);
                         focusedmark[0] = num;
@@ -1287,6 +1304,20 @@ namespace PPDEditor.Command.PPDSheet
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// マーク（このレイヤーにあるもの）をまとめて消します。
+        /// 選んでいるマークは並びの番号で持っているので、消したり足したりすると別のマークを指すことがある。そのため、選ぶのをやめる。
+        /// </summary>
+        public void DeleteMarks(Mark[] marks)
+        {
+            if (marks.Length == 0)
+            {
+                return;
+            }
+            focusedmark[0] = focusedmark[1] = -1;
+            commandManager.AddCommand(new DeleteMarksCommand(data, marks));
         }
         public bool ShiftSelectedMark(int dn)
         {
@@ -1408,6 +1439,8 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         var exmk = CreateExMark(mks[0].Position.X, mks[0].Position.Y, mks[0].Type, mks[0].Time, mks[1].Time, mks[0].Rotation, mks[0].ID);
                         exmk.CopyParameters(mks[0]);
+                        // 長押しにしたので、自動配置の印は外す（元に戻すと元のマークに戻る）
+                        AutoPlacementFlag.Remove(exmk);
                         var command = new FusionMarkCommand(data, mks[0], mks[1], exmk);
                         commandManager.AddCommand(command);
                         return true;
@@ -1425,6 +1458,7 @@ namespace PPDEditor.Command.PPDSheet
                 {
                     var mk1 = CreateMark(exmk.Position.X, exmk.Position.Y, exmk.Type, exmk.Time, exmk.Rotation, exmk.ID);
                     mk1.CopyParameters(exmk);
+                    AutoPlacementFlag.Remove(mk1);
                     var mk2 = CreateMark(exmk.Position.X, exmk.Position.Y, exmk.Type, exmk.EndTime, exmk.Rotation, 0);
                     var command = new DeFusionMarkCommand(data, mk1, mk2, exmk);
                     commandManager.AddCommand(command);
@@ -1571,7 +1605,8 @@ namespace PPDEditor.Command.PPDSheet
                 return;
             }
 
-            var containsHasPatametersMark = marks.Any(m => m.Parameters.Length > 0);
+            // 自動配置の印は見せていないので、印だけのときは聞かずに外す（ID がないと保存できない）
+            var containsHasPatametersMark = marks.Any(m => AutoPlacementFlag.Visible(m.Parameters).Any());
             bool removeParameters = false;
             if (containsHasPatametersMark)
             {
@@ -1584,11 +1619,11 @@ namespace PPDEditor.Command.PPDSheet
             }
 
             commandManager.StartGroupCommand();
-            if (removeParameters)
+            foreach (var mark in marks)
             {
-                foreach (var mark in marks)
+                foreach (var parameter in mark.Parameters)
                 {
-                    foreach (var parameter in mark.Parameters)
+                    if (removeParameters || AutoPlacementFlag.IsHidden(parameter.Key))
                     {
                         var command = new RemoveParameterCommand(mark, parameter.Key);
                         commandManager.AddCommand(command);

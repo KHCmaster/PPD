@@ -106,5 +106,10 @@ namespace PPDEditor
             get;
             set;
         }
+        public static AutoPlacementDock AutoPlacementDock
+        {
+            get;
+            set;
+        }
     }
 }

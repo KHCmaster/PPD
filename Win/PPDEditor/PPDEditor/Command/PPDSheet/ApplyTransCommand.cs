@@ -12,6 +12,7 @@ namespace PPDEditor.Command.PPDSheet
         private Vector2[] poses;
         private Vector2[] dirs;
         private readonly bool applyRotation;
+        private readonly AutoPlacementFlag.Removal flags = new();
         public ApplyTransCommand(Mark[] mks, Vector2[] poses, Vector2[] dirs, bool applyRotation)
         {
             this.mks = mks;
@@ -68,6 +69,7 @@ namespace PPDEditor.Command.PPDSheet
                 {
                     mks[i].Rotation = GetRotation(new PointF(-dirs[i].X, dirs[i].Y));
                 }
+                flags.Remove(mks[i]);
             }
         }
 
@@ -81,6 +83,7 @@ namespace PPDEditor.Command.PPDSheet
                     mks[i].Rotation = lastState[i][2];
                 }
             }
+            flags.Restore();
         }
 
 

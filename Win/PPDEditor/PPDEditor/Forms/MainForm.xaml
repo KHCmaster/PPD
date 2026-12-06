@@ -142,12 +142,18 @@
                             <MenuItem AutomationProperties.AutomationId="ExitMenuItem" Header="{Binding Texts[Exit]}" Command="{Binding ExitCommand}" />
                         </MenuItem>
                         <MenuItem x:Name="editMenu" Header="{Binding Texts[Edit]}">
-                            <MenuItem Header="{Binding Texts[Undo]}" Command="{Binding UndoCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="UndoMenuItem" Header="{Binding Texts[Undo]}" Command="{Binding UndoCommand}" />
                             <MenuItem Header="{Binding Texts[Redo]}" Command="{Binding RedoCommand}" />
                             <MenuItem AutomationProperties.AutomationId="SwapLineMenuItem" Header="{Binding Texts[SwapLine]}" Command="{Binding SwapLineCommand}" />
                             <MenuItem Header="{Binding Texts[ForceFit]}">
                                 <MenuItem Header="{Binding Texts[EntireSelectedLayer]}" Command="{Binding ForceFitLayerCommand}" />
                                 <MenuItem Header="{Binding Texts[OnlyInSelection]}" Command="{Binding ForceFitSelectionCommand}" />
+                            </MenuItem>
+                            <MenuItem AutomationProperties.AutomationId="AutoPlacementMenu" Header="{Binding Texts[AutoPlacement]}">
+                                <MenuItem AutomationProperties.AutomationId="AutoPlaceSelectionMenuItem" Header="{Binding Texts[APReplaceSelection]}" Command="{Binding AutoPlaceSelectionCommand}" />
+                                <MenuItem AutomationProperties.AutomationId="AutoPlaceLayerMenuItem" Header="{Binding Texts[APNewLayer]}" Command="{Binding AutoPlaceLayerCommand}" />
+                                <Separator />
+                                <MenuItem AutomationProperties.AutomationId="AutoPlacementSettingsMenuItem" Header="{Binding Texts[APShowSettings]}" Command="{Binding ShowAutoPlacementSettingsCommand}" />
                             </MenuItem>
                         </MenuItem>
                         <MenuItem AutomationProperties.AutomationId="CommandMenu" Header="{Binding Texts[Command]}" IsEnabled="{Binding IsMenuOfCommandsEnabled}" ItemContainerStyle="{StaticResource CommandItem}">

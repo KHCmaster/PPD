@@ -9,12 +9,14 @@ namespace PPDEditor.Command.PPDSheet
         readonly Mark mk = mk;
         readonly ButtonType newType = newType;
         readonly ButtonType prevType = mk.Type;
+        readonly AutoPlacementFlag.Removal flags = new();
 
         public override void Execute()
         {
             data[(int)prevType].Remove(mk.Time);
             mk.Type = newType;
             data[(int)newType].Add(mk.Time, mk);
+            flags.Remove(mk);
         }
 
         public override void Undo()
@@ -22,6 +24,7 @@ namespace PPDEditor.Command.PPDSheet
             data[(int)newType].Remove(mk.Time);
             mk.Type = prevType;
             data[(int)prevType].Add(mk.Time, mk);
+            flags.Restore();
         }
 
         public override CommandType CommandType

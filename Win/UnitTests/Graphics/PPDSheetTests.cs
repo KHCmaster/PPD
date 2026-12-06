@@ -354,6 +354,26 @@ namespace UnitTests.Graphics
         }
 
         [Fact]
+        public void HasAreaSelection_NeedsAStartAndAWidth()
+        {
+            var sheet = Sheet();
+            // 初めは選んでいない（AreaSelectionEnabled は、始まりと終わりの時間が違うだけで true になる）
+            Assert.True(sheet.AreaSelectionEnabled);
+            Assert.False(sheet.HasAreaSelection);
+            Select(sheet, 1, ButtonType.Square, 2, ButtonType.Cross);
+            Assert.True(sheet.HasAreaSelection);
+            // 押しただけで、時間の幅がない
+            Select(sheet, 1, ButtonType.Square, 1, ButtonType.Cross);
+            Assert.False(sheet.HasAreaSelection);
+            // マークを置いたり選んだりすると、始まりだけを消す
+            Select(sheet, 1, ButtonType.Square, 2, ButtonType.Cross);
+            sheet.AddMark(3, (int)ButtonType.Circle);
+            Assert.True(sheet.SelectMark(3, (int)ButtonType.Circle, 0.1f));
+            Assert.True(sheet.AreaSelectionEnabled);
+            Assert.False(sheet.HasAreaSelection);
+        }
+
+        [Fact]
         public void Interpolate_PositionAndAngle()
         {
             var sheet = Sheet();

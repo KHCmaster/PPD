@@ -8,6 +8,8 @@ namespace PPDEditor.Command.PPDSheet
         private readonly SortedList<float, Mark>[] data = data;
         private readonly ButtonType first = first;
         private readonly ButtonType second = second;
+        // ボタンが変わるので、入れ替えたマークの自動配置の印を外す
+        private readonly AutoPlacementFlag.Removal flags = new();
 
         public override void Execute()
         {
@@ -15,12 +17,14 @@ namespace PPDEditor.Command.PPDSheet
             foreach (Mark mk in this.data[(int)first].Values)
             {
                 mk.Type = second;
+                flags.Remove(mk);
                 swap.Add(mk.Time, mk);
             }
             this.data[(int)first].Clear();
             foreach (Mark mk in this.data[(int)second].Values)
             {
                 mk.Type = first;
+                flags.Remove(mk);
                 this.data[(int)first].Add(mk.Time, mk);
             }
             this.data[(int)second].Clear();
@@ -49,6 +53,7 @@ namespace PPDEditor.Command.PPDSheet
             {
                 this.data[(int)second].Add(mk.Time, mk);
             }
+            flags.Restore();
         }
 
         public override CommandType CommandType

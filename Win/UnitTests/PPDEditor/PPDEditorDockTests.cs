@@ -239,6 +239,12 @@ namespace UnitTests.PPDEditor
             public void ApplyParameters(KeyValuePair<string, string>[] parameters) => Calls.Add("apply:" + parameters.Length);
 
             public void UnapplyParameters(KeyValuePair<string, string>[] parameters) => Calls.Add("unapply:" + parameters.Length);
+
+            public bool HasAreaSelection { get; set; }
+
+            public void AutoPlaceSelection() => Calls.Add("autoplace");
+
+            public void ShowAutoPlacementSettings() => Calls.Add("settings");
         }
 
         private static ParameterPresetFolder CreatePresets()
@@ -262,6 +268,26 @@ namespace UnitTests.PPDEditor
             viewModel.InterpolateAngleCounterclockwiseCommand.Execute(null);
 
             Assert.Equal(["assign", "unassign:True", "position", "angle:True", "angle:False"], operations.Calls);
+        }
+
+        [Fact]
+        public void TimeLine_AutoPlacementNeedsAnAreaSelection()
+        {
+            var operations = new FakeTimeLineOperations();
+            var viewModel = new TimeLineViewModel(operations);
+            var changed = 0;
+            viewModel.AutoPlaceSelectionCommand.CanExecuteChanged += (sender, e) => changed++;
+
+            // 範囲を選んでいなければ押せない。メニューを開いたときに確かめ直す
+            Assert.False(viewModel.AutoPlaceSelectionCommand.CanExecute(null));
+            operations.HasAreaSelection = true;
+            viewModel.RefreshMenu();
+            Assert.Equal(1, changed);
+            Assert.True(viewModel.AutoPlaceSelectionCommand.CanExecute(null));
+
+            viewModel.AutoPlaceSelectionCommand.Execute(null);
+            viewModel.ShowAutoPlacementSettingsCommand.Execute(null);
+            Assert.Equal(["autoplace", "settings"], operations.Calls);
         }
 
         [Fact]
