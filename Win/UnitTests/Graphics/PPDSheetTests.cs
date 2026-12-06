@@ -1,6 +1,7 @@
 ﻿using PPDEditor;
 using PPDEditor.Command.PPDSheet;
 using PPDFramework;
+using PPDFramework.PPDStructure.EVDData;
 using PPDFramework.PPDStructure.PPDData;
 using System;
 using System.Collections.Generic;
@@ -772,6 +773,165 @@ namespace UnitTests.Graphics
             // 消えたマークも、範囲選択の中なら印だけ描く
             Select(sheet, 0.5f, ButtonType.Circle, 1.5f, ButtonType.Circle);
             Assert.True(Red(graphics.Render(dummy), 100, 100));
+        }
+
+        [Fact]
+        public void UpdateAndDrawMarks_NearMarksOnly_SameAsAllMarks()
+        {
+            // 時間の近いマークだけを更新して描いても、毎フレームすべてのマークを見たとき（以前の処理）と、音と表示が同じになる
+            var events = new global::PPDEditor.ViewModels.Docks.EventManagerViewModel(new EventHost());
+            var first = new PPDEditorCommon.EventData();
+            for (int channel = 1; channel <= 10; channel++)
+            {
+                // 長押しを離したときの音も鳴らす
+                first.SetReleaseSound(channel, true);
+            }
+            events.AddChange(0, first);
+            events.AddChange(6, new PPDEditorCommon.EventData { DisplayState = DisplayState.Sudden });
+            events.AddChange(9, new PPDEditorCommon.EventData { DisplayState = DisplayState.Hidden });
+            events.AddChange(11, new PPDEditorCommon.EventData());
+            // 12 秒から 13 秒まで、マークが止まる
+            events.AddChange(12, new PPDEditorCommon.EventData { MoveState = MoveState.Stop });
+            events.AddChange(13, new PPDEditorCommon.EventData());
+            events.AddChange(15, new PPDEditorCommon.EventData { NoteType = NoteType.AC });
+            events.AddChange(18, new PPDEditorCommon.EventData { NoteType = NoteType.ACFT, SlideScale = 2 });
+            var reversed = new PPDEditorCommon.EventData();
+            Array.Reverse(reversed.InitializeOrder);
+            events.AddChange(22, reversed);
+            events.OnSeeked(0);
+
+            PPDSheet Create()
+            {
+                var sheet = Sheet();
+                sheet.GetEvents = () => events;
+                var random = new Random(1);
+                for (int i = 0; i < 120; i++)
+                {
+                    var time = 0.25f + i * 0.21f;
+                    var type = random.Next(10);
+                    float x = 20 + i * 37 % 760, y = 20 + i * 53 % 410;
+                    if (i % 7 == 3)
+                    {
+                        sheet.AddExMark(time, time + (i % 3 == 0 ? 4.5f : 0.4f), x, y, 0, type, 0, false);
+                    }
+                    else
+                    {
+                        sheet.AddMark(time, x, y, 0, type, 0, false);
+                    }
+                    if (i % 5 == 0)
+                    {
+                        // 同じ時間のマーク
+                        sheet.AddMark(time, y, x, 0, (type + 3) % 10, 0, false);
+                    }
+                }
+                // 最後の長押し（途中で、ヒドゥンに変える）
+                Assert.NotNull(sheet.AddExMark(30, 32, 700, 400, 0, (int)ButtonType.Square, 0, false));
+                // 途中に飛び込む長押し
+                Assert.NotNull(sheet.AddExMark(38, 40, 100, 400, 0, (int)ButtonType.Cross, 0, false));
+                return sheet;
+            }
+            var near = Create();
+            var all = Create();
+            all.AlwaysFullUpdate = true;
+            using var nearDrawer = new DummyDrawComponent(graphics.Device);
+            nearDrawer.Drawing += near.DrawMark;
+            using var allDrawer = new DummyDrawComponent(graphics.Device);
+            allDrawer.Drawing += all.DrawMark;
+            Mark[] nearMarks = [], allMarks = [];
+            void GetMarks()
+            {
+                nearMarks = near.GetSortedData();
+                allMarks = all.GetSortedData();
+                Assert.Equal(allMarks.Length, nearMarks.Length);
+            }
+            GetMarks();
+            var frame = 0;
+            var sounds = 0;
+            var maxUpdatedGroups = 0;
+            bool[] lastSounds = [];
+            void AssertSameDrawing(float time) => Assert.True(graphics.Render(allDrawer).SequenceEqual(graphics.Render(nearDrawer)), $"time {time}");
+            void Step(float time, float speedScale = 1, float triggerLead = Mark.DefaultTriggerLead)
+            {
+                var expected = all.UpdateMark(time, speedScale, triggerLead);
+                var actual = near.UpdateMark(time, speedScale, triggerLead);
+                if (!expected.SequenceEqual(actual))
+                {
+                    Assert.Fail($"time {time}: sounds {string.Join(",", expected)} != {string.Join(",", actual)}");
+                }
+                sounds += expected.Count(p => p);
+                lastSounds = expected;
+                for (int i = 0; i < allMarks.Length; i++)
+                {
+                    if (allMarks[i].Hidden != nearMarks[i].Hidden || allMarks[i].IsActive != nearMarks[i].IsActive)
+                    {
+                        Assert.Fail($"time {time}: mark {i} ({allMarks[i].Time}, {allMarks[i].Type})");
+                    }
+                }
+                if (frame++ % 300 == 0)
+                {
+                    AssertSameDrawing(time);
+                }
+            }
+            void Play(float from, float to, float step, float speedScale = 1, float triggerLead = Mark.DefaultTriggerLead)
+            {
+                for (int i = 0; from + i * step < to; i++)
+                {
+                    Step(from + i * step, speedScale, triggerLead);
+                    maxUpdatedGroups = Math.Max(maxUpdatedGroups, near.UpdatedGroupCount);
+                }
+            }
+
+            // 144 Hz の画面で再生（音は早めすぎずに鳴らす）。最初はすべてのマークを見る
+            Step(0, triggerLead: 0.0035f);
+            Play(1 / 144f, 14, 1 / 144f, triggerLead: 0.0035f);
+            // そのあとは、時間の近いマークだけを見ている（すべての時間の数は 120 くらい）
+            Assert.InRange(maxUpdatedGroups, 1, 40);
+            Assert.True(all.UpdatedGroupCount > 100);
+            // 再生中にイベントを足す
+            events.AddChange(16, new PPDEditorCommon.EventData { DisplayState = DisplayState.Hidden });
+            Play(14, 20, 1 / 60f);
+            // 速さを変える
+            Play(20, 21, 1 / 60f, speedScale: 1.5f);
+            // 前に戻る
+            Play(3, 8, 1 / 60f);
+            // 先に飛んで（長押しの途中）、ばらばらの間隔で進む
+            Play(19.9f, 23, 0.037f);
+            // 止めている（同じ時間）
+            Play(23, 23.01f, 0.002f);
+            for (int i = 0; i < 3; i++)
+            {
+                Step(23);
+            }
+            // 再生中にマークを足す
+            near.AddMark(23.5f, 400, 225, 0, (int)ButtonType.Up, 0, false);
+            all.AddMark(23.5f, 400, 225, 0, (int)ButtonType.Up, 0, false);
+            GetMarks();
+            Play(23, 31.9f, 1 / 144f, triggerLead: 0.0035f);
+            Assert.True(sounds > 100, $"sounds {sounds}");
+
+            // 始まりの音を鳴らした長押しを、終わりの前にヒドゥンにする。見えなくなっても、離したときの音は鳴らす
+            events.AddChange(29.95f, new PPDEditorCommon.EventData { DisplayState = DisplayState.Hidden });
+            Step(31.9f, triggerLead: 0.0035f);
+            var hold = nearMarks.Single(m => m.Time == 30);
+            Assert.True(hold.Hidden && hold.IsActive);
+            var released = false;
+            for (int i = 1; 31.9f + i / 144f < 33; i++)
+            {
+                Step(31.9f + i / 144f, triggerLead: 0.0035f);
+                released |= lastSounds[(int)ButtonType.Square];
+            }
+            Assert.True(released);
+
+            // 見え始めるより前から、長押しの途中に飛ぶ（長押しは見える）
+            Play(39, 39.5f, 1 / 60f);
+            Assert.False(nearMarks.Single(m => m.Time == 38).Hidden);
+            AssertSameDrawing(39.5f);
+
+            // 範囲選択の中の、通り過ぎたマークも同じように描く
+            Select(near, 1, ButtonType.Square, 6, ButtonType.L);
+            Select(all, 1, ButtonType.Square, 6, ButtonType.L);
+            AssertSameDrawing(40);
+            Assert.True(graphics.Render(nearDrawer).Any(p => GraphicsDevice.Rgb(p) == (255, 0, 0)));
         }
     }
 }

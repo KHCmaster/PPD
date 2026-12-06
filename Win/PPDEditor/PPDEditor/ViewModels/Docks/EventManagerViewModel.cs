@@ -115,6 +115,35 @@ namespace PPDEditor.ViewModels.Docks
             return events.GetEvent(time);
         }
 
+        /// <summary>
+        /// その時間に有効なイベントの番号です（その時間より前のイベントがなければ -1）。<see cref="EventAt"/> で読みます。
+        /// </summary>
+        public int GetEventIndex(float time)
+        {
+            return events.GetIndexAt(time);
+        }
+
+        public EventData EventAt(int index)
+        {
+            return events.Events[index];
+        }
+
+        /// <summary>
+        /// イベントを変えるたびに増える番号です。
+        /// </summary>
+        public int EventsVersion
+        {
+            get { return events.Version; }
+        }
+
+        /// <summary>
+        /// マークが止まっている間の長さの合計（秒）です。<see cref="GetCorrectTime"/> で、今の時間はこれより先には進みません。
+        /// </summary>
+        public float TotalStopDuration
+        {
+            get { return events.TotalStopDuration; }
+        }
+
         public float GetCorrectTime(float currentTime, float markTime)
         {
             return events.GetCorrectTime(currentTime, markTime);

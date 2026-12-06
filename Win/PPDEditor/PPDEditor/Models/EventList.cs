@@ -33,6 +33,24 @@ namespace PPDEditor.Models
         }
 
         /// <summary>
+        /// イベントを変えるたびに増える番号です（変わったかどうかを、毎フレーム安く確かめるため）。
+        /// </summary>
+        public int Version
+        {
+            get;
+            private set;
+        }
+
+        /// <summary>
+        /// マークが止まっている間の長さの合計（秒）です。
+        /// </summary>
+        public float TotalStopDuration
+        {
+            get;
+            private set;
+        }
+
+        /// <summary>
         /// イベントの一覧のコピーです。設定すると、その一覧に入れ替えます。
         /// </summary>
         public SortedList<float, EventData> Data
@@ -110,6 +128,7 @@ namespace PPDEditor.Models
         public void SetInitialBpm(float bpm)
         {
             data[0].BPM = bpm;
+            Version++;
         }
 
         /// <summary>
@@ -142,32 +161,34 @@ namespace PPDEditor.Models
         /// </summary>
         public EventData GetEvent(float time)
         {
-            EventData last = null;
-            foreach (var pair in data)
-            {
-                if (pair.Key > time)
-                {
-                    break;
-                }
-                last = pair.Value;
-            }
-            return last;
+            var index = GetIndexAt(time);
+            return index >= 0 ? data.Values[index] : null;
         }
 
         /// <summary>
         /// その時間に有効なイベントの番号です（その時間より前のイベントがなければ -1）。
         /// </summary>
+        /// <remarks>
+        /// マークごとに毎フレーム呼ばれるので、時間の順に並んでいることを使って、二分探索で探す。
+        /// </remarks>
         public int GetIndexAt(float time)
         {
-            int i;
-            for (i = 0; i < data.Count; i++)
+            // その時間より後の、最初のイベントを探す
+            var keys = data.Keys;
+            int low = 0, high = keys.Count;
+            while (low < high)
             {
-                if (data.Keys[i] > time)
+                var middle = (low + high) >> 1;
+                if (keys[middle] > time)
                 {
-                    break;
+                    high = middle;
+                }
+                else
+                {
+                    low = middle + 1;
                 }
             }
-            return i - 1;
+            return low - 1;
         }
 
         /// <summary>
@@ -193,10 +214,13 @@ namespace PPDEditor.Models
         }
 
         // マークが止まっている間（止まるイベントから、動くイベントまで）
+        // イベントを変えたときに呼ぶ
         private void UpdateStopList()
         {
+            Version++;
             stopList.Clear();
             float stopStartTime = -1;
+            float totalStopDuration = 0;
             for (int i = 0; i < data.Count; i++)
             {
                 if (stopStartTime < 0)
@@ -209,9 +233,11 @@ namespace PPDEditor.Models
                 else if (data.Values[i].MoveState == MoveState.Normal)
                 {
                     stopList.Add([stopStartTime, data.Keys[i]]);
+                    totalStopDuration += data.Keys[i] - stopStartTime;
                     stopStartTime = -1;
                 }
             }
+            TotalStopDuration = totalStopDuration;
         }
 
         /// <summary>

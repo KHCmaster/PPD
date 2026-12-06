@@ -123,6 +123,22 @@ namespace PPDFramework
         }
 
         /// <summary>
+        /// 表示（Present）の前に待って、60 fps に合わせるかどうかを取得します（設定で切ったときは待たない）。
+        /// </summary>
+        /// <remarks>
+        /// 画面の更新に合わせてフレームを進めるとき（エディター）は、ここで待つとその分だけ遅れるので false にする。
+        /// </remarks>
+        protected virtual bool LimitFrameRate => !PPDSetting.Setting.FixedFPSDisabled;
+
+        /// <summary>
+        /// 描いた画面を表示（Present）するかどうかを取得します。
+        /// </summary>
+        /// <remarks>
+        /// 最小化しているウィンドウに表示すると、Present が 30 ms くらい待つので、見えないときは false にする（エディター）。
+        /// </remarks>
+        protected virtual bool ShouldPresent => true;
+
+        /// <summary>
         /// コンストラクタです。
         /// </summary>
         /// <param name="args"></param>
@@ -226,12 +242,15 @@ namespace PPDFramework
                 {
                     //更新
                     var diff = (int)(lastPresentEndTime + wait - gameTimer.ElapsedTickTime - 1);
-                    if (diff > 0 && !PPDSetting.Setting.FixedFPSDisabled)
+                    if (diff > 0 && LimitFrameRate)
                     {
                         Thread.Sleep(diff);
                     }
                     afterSleep = Stopwatch.GetTimestamp();
-                    device.Present();
+                    if (ShouldPresent)
+                    {
+                        device.Present();
+                    }
                     afterPresent = Stopwatch.GetTimestamp();
                     lastPresentEndTime = gameTimer.ElapsedTickTime;
                     presentCount++;

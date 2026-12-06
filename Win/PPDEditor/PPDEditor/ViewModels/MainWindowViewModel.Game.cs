@@ -335,9 +335,11 @@ namespace PPDEditor.ViewModels
             WindowUtility.Seekmain.AddData(time, num);
         }
 
-        public bool[] Updatemark(double time)
+        /// <param name="time">動画の今の時間です。</param>
+        /// <param name="triggerLead">マークの時間のどれだけ前から音を鳴らすか（秒）です。</param>
+        public bool[] Updatemark(double time, float triggerLead)
         {
-            return WindowUtility.Seekmain.UpdateMark(time + PPDStaticSetting.MovieLatency);
+            return WindowUtility.Seekmain.UpdateMark(time + PPDStaticSetting.MovieLatency, triggerLead);
         }
 
         public void ChangeMousePos(Point p)

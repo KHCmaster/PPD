@@ -20,6 +20,15 @@ namespace PPDEditor
             }
         }
 
+        // 毎フレーム回すので、列挙子を作らずに番号で読めるようにする
+        public Mark this[int index]
+        {
+            get
+            {
+                return marks[index];
+            }
+        }
+
         public SameTimingMarks()
         {
             marks = [];

@@ -43,6 +43,17 @@ namespace PPDEditor
             get { return playing; }
         }
 
+        protected override bool IsBusy => playing || recording;
+
+        /// <summary>
+        /// マークの時間のどれだけ前のフレームで音を鳴らすか（秒）です。
+        /// </summary>
+        /// <remarks>
+        /// フレームの間隔の半分にして、マークの時間にいちばん近いフレームで鳴らす（ずれは前後に半フレームまで）。
+        /// 60 fps より遅いときは、以前と同じ 1/120 秒にする。
+        /// </remarks>
+        private float TriggerLead => (float)Math.Min(Mark.DefaultTriggerLead, FrameInterval / 2);
+
         protected override void Initialize()
         {
             base.Initialize();
@@ -184,7 +195,7 @@ namespace PPDEditor
             }
             if (!recording)
             {
-                var ret = this.Window.ViewModel.Updatemark(this.Window.ViewModel.CurrentTime);
+                var ret = this.Window.ViewModel.Updatemark(this.Window.ViewModel.CurrentTime, TriggerLead);
                 if (playing)
                 {
                     sm.Playsound(ret);
