@@ -136,6 +136,14 @@ namespace PPDEditor.ViewModels.Docks
             UpdateParameters(editor.GetSelectedMarks());
         }
 
+        /// <summary>
+        /// プリセットを読み込み直します（自動化から保存したとき）。
+        /// </summary>
+        internal void ReloadPresets()
+        {
+            LoadPresets();
+        }
+
         private void LoadPresets()
         {
             PresetRoot = ParameterPresetStore.Load(() => editor.ShowMessage(Texts["ErrorInLoadingParameterPreset"]));

@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ppdeditor://schemas/layer-file",
+  "title": "PPDEditor layer file",
+  "description": "Marks and settings of one layer of a PPDEditor chart, written by layers_export and read by layers_import. Times are seconds, or beat numbers on the grid of layer.bpm and layer.firstBeat when timeMode is beats. Positions are game-screen pixels (800x450, origin at top-left). Angles are degrees, as in the Property dock. Files are UTF-8 JSON; layers_export writes one mark per line.",
+  "type": "object",
+  "required": ["format", "version", "marks"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "ppdeditor-layer"
+    },
+    "version": {
+      "const": 1
+    },
+    "timeMode": {
+      "description": "Unit of scope.from, scope.to, time and endTime. Beats are converted with layer.bpm and layer.firstBeat; values missing from the file come from the target layer.",
+      "enum": ["seconds", "beats"],
+      "default": "seconds"
+    },
+    "layer": {
+      "$ref": "#/$defs/layer"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "marks": {
+      "description": "Marks in any order. Two marks of the same type cannot be at the same time, and no mark can start inside a hold of the same type.",
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/mark"
+      }
+    }
+  },
+  "$defs": {
+    "layer": {
+      "description": "Layer settings. layers_import changes the layer to them only with applySettings or newLayer; bpm and firstBeat always convert beats.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "bpm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 10000
+        },
+        "firstBeat": {
+          "description": "Time in seconds of beat 0, where the grid starts.",
+          "type": "number"
+        },
+        "beatsPerBar": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 5
+        },
+        "grid": {
+          "description": "Grid division of the timeline.",
+          "enum": ["4th", "8th", "16th", "32nd", "64th", "12th", "24th", "48th"]
+        },
+        "displayWidth": {
+          "description": "Timeline width of one beat in pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "color": {
+          "description": "Mark color on the timeline.",
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        }
+      }
+    },
+    "scope": {
+      "description": "Which marks of the layer the file holds: marks whose start time is from from to to (inclusive, 0.1 ms tolerance) and whose type is in types. Omitted parts are open. Without scope the file holds the whole layer. layers_import with mode replace deletes exactly these marks from the layer before adding the file's marks. Every mark of the file must be in the scope.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "number"
+        },
+        "to": {
+          "type": "number"
+        },
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/markType"
+          }
+        }
+      }
+    },
+    "markType": {
+      "enum": ["Square", "Cross", "Circle", "Triangle", "Left", "Down", "Right", "Up", "R", "L"]
+    },
+    "mark": {
+      "type": "object",
+      "required": ["type", "time"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/markType"
+        },
+        "time": {
+          "description": "Start time. Must be 0 or later in seconds.",
+          "type": "number"
+        },
+        "endTime": {
+          "description": "End of a hold, later than time. Omit for a normal mark.",
+          "type": "number"
+        },
+        "x": {
+          "description": "Clamped to 0-800.",
+          "type": "number",
+          "default": 400
+        },
+        "y": {
+          "description": "Clamped to 0-450.",
+          "type": "number",
+          "default": 225
+        },
+        "angle": {
+          "description": "Degrees, as in the Property dock: the direction the mark flies in from.",
+          "type": "number",
+          "default": 0
+        },
+        "id": {
+          "description": "Mark ID that scripts use to find the mark. 0 or omitted: none (a mark with parameters gets a new ID).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "parameters": {
+          "description": "Parameters (key-value strings) read by scripts. The key __ap__ is reserved for the editor.",
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1,
+            "not": {
+              "const": "__ap__"
+            }
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "autoPlaced": {
+          "description": "Model version, when the editor's auto placement placed the mark and its type, position, angle and hold have not been changed since. Written by layers_export; layers_import ignores it.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

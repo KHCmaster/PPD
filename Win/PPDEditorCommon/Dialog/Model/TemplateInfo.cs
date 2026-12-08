@@ -73,6 +73,16 @@ namespace PPDEditorCommon.Dialog.Model
             ScriptManagerInfo = new ScriptManagerInfo();
         }
 
+        /// <summary>
+        /// テンプレートを読みます。名前などの {lang:キー} は、新規作成のダイアログを開く前でも置き換えられるように、language で置き換えます。
+        /// </summary>
+        /// <param name="language">言語（ダイアログを開いたあとは、ダイアログに渡した言語を使う）。</param>
+        public void Load(string filePath, PPDConfiguration.LanguageReader language)
+        {
+            TranslateExtension.Language ??= language;
+            Load(filePath);
+        }
+
         public void Load(string filePath)
         {
             var document = XDocument.Load(filePath);
@@ -273,7 +283,8 @@ namespace PPDEditorCommon.Dialog.Model
             var regex = LangPlaceholderRegex();
             return regex.Replace(str, m =>
             {
-                return TranslateExtension.Language[m.Groups[1].Value];
+                // 言語がないときは、置き換えずに残す
+                return TranslateExtension.Language?[m.Groups[1].Value] ?? m.Value;
             });
         }
 

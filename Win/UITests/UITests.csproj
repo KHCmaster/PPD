@@ -29,6 +29,8 @@
     <ProjectReference Include="..\PPDInstaller\PPDInstaller\PPDInstaller.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\PPDConfig\PPDConfig.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\PPDEditor\PPDEditor\PPDEditor.csproj" ReferenceOutputAssembly="false" />
+    <!-- MCP の中継。Debug では PPDEditor と同じフォルダーに出力する -->
+    <ProjectReference Include="..\PPDEditor\PPDEditorMcp\PPDEditorMcp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Effect2DEditor\Effect2DEditor.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>

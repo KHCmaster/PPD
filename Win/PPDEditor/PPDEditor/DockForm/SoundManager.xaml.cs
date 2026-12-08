@@ -156,12 +156,12 @@ namespace PPDEditor
 
         void ISoundManagerHost.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         bool ISoundManagerHost.Confirm(string text, string caption)
         {
-            return MessageBox.Show(Window.GetWindow(this), text, caption, MessageBoxButton.OKCancel) == MessageBoxResult.OK;
+            return Automation.EditorInteraction.Confirm(this, text, caption);
         }
 
         ushort[] ISoundManagerHost.EditChange(SoundChangeEditViewModel viewModel)

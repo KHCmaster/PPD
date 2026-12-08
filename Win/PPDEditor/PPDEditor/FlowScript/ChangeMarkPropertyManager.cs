@@ -4,6 +4,7 @@ using PPDEditorCommon;
 using System.Numerics;
 using PPDMath;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace PPDEditor.FlowScript
 {
@@ -37,9 +38,26 @@ namespace PPDEditor.FlowScript
             }
 
             Sheet.StartGroupCommand();
+            // 動かす先に、まだ動かしていないマークがあるとき（全部を後ろにずらすなど）は、最後にまとめて動かす
+            var deferred = new Dictionary<Mark, float>();
             foreach (var task in tasks)
             {
+                if (task is ChangeMarkTimeTask timeTask)
+                {
+                    var mark = timeTask.EditorMarkInfo.Mark;
+                    deferred.Remove(mark);
+                    if (!Sheet.MoveMarkInSame(mark, timeTask.Time))
+                    {
+                        deferred[mark] = timeTask.Time;
+                    }
+                    continue;
+                }
                 task.Execute(Sheet);
+            }
+            if (deferred.Count > 0)
+            {
+                // 最後まで動かす先が空かないマークは動かさない（以前は 0.0001 秒ずつ前にずらして置いていた）
+                Sheet.ForceToNearBar(deferred.ToDictionary(p => p.Key, p => p.Key is ExMark exmk ? new[] { p.Value, exmk.EndTime - exmk.Time + p.Value } : new[] { p.Value }));
             }
             Sheet.EndGroupCommand();
         }

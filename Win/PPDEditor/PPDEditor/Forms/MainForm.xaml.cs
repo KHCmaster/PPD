@@ -93,8 +93,13 @@ namespace PPDEditor.Forms
             GameView.GameKeyDown += GameView_GameKeyDown;
             moveMarkTimer.Tick += Movemark;
             SizeChanged += (sender, e) => ChangeBackGround();
-            ViewModel = new MainWindowViewModel(this);
+            // MCP のツールの処理の間は、メッセージやダイアログを出さずに答える
+            ViewModel = new MainWindowViewModel(new Mcp.ScopedMainWindowView(this))
+            {
+                Mcp = new Mcp.McpController(Dispatcher),
+            };
             DataContext = ViewModel;
+            Activated += (sender, e) => ViewModel.Mcp.Activated();
         }
 
         #region Initialize
@@ -358,6 +363,22 @@ namespace PPDEditor.Forms
         {
             ViewModel.RefreshDockStates();
         }
+
+        /// <summary>
+        /// ドックのウィンドウの中身です（スクリーンショットで使う）。
+        /// </summary>
+        internal FrameworkElement GetDockContent(DockKind kind)
+        {
+            return docks.TryGetValue(kind, out var dock) ? dock.Content as FrameworkElement : null;
+        }
+
+        /// <summary>
+        /// ドックのウィンドウを出しているかです。
+        /// </summary>
+        internal bool IsDockShown(DockKind kind)
+        {
+            return docks.TryGetValue(kind, out var dock) && DockUtility.IsShown(dock);
+        }
         #endregion
 
         #region BackGround
@@ -419,6 +440,8 @@ namespace PPDEditor.Forms
         {
             AddGameWindowMenu();
             ViewModel.OnLoaded();
+            // 設定か -mcp で有効なら、画面ができてから MCP のサーバーを動かす
+            ViewModel.Mcp.StartIfEnabled();
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)
@@ -430,6 +453,7 @@ namespace PPDEditor.Forms
                 return;
             }
             moveMarkTimer.Stop();
+            ViewModel.Mcp.Dispose();
             try
             {
                 WindowUtility.ScriptManager.SaveDock(Path.Combine(Utility.AppDir, scriptdockxmlname));

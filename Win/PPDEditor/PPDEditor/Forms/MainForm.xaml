@@ -24,6 +24,7 @@
         <conv:BindingProxy x:Key="Proxy" Data="{Binding}" />
         <conv:EnumToBooleanConverter x:Key="EnumToBoolean" />
         <conv:HasFlagConverter x:Key="HasFlag" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
         <Style x:Key="ToolImageButton" TargetType="ButtonBase">
             <Setter Property="Padding" Value="2" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -220,6 +221,7 @@
                         <MenuItem AutomationProperties.AutomationId="OthersMenu" Header="{Binding Texts[Others]}">
                             <MenuItem Header="{Binding Texts[HideToolBar]}" IsCheckable="True" IsChecked="{Binding IsMenuHidden, Mode=TwoWay}" />
                             <MenuItem AutomationProperties.AutomationId="SettingMenuItem" Header="{Binding Texts[Setting]}" Command="{Binding OpenSettingCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="McpServerMenuItem" Header="{Binding Texts[McpServerMenu]}" IsCheckable="True" IsChecked="{Binding Mcp.IsRunning, Mode=TwoWay}" />
                         </MenuItem>
                     </Menu>
                     <ToolBarTray Background="Transparent" IsLocked="True">
@@ -293,6 +295,20 @@
                     </ToolBarTray>
                 </StackPanel>
             </Grid>
+            <Border DockPanel.Dock="Bottom" AutomationProperties.AutomationId="McpConfirmBanner" Background="#FFFFF4CE" BorderBrush="#FFE0C060" BorderThickness="0,1"
+                    Visibility="{Binding Mcp.IsConfirming, Converter={StaticResource BooleanToVisibility}}">
+                <DockPanel Margin="8,4">
+                    <!-- 押したときに、出していた確認にだけ答える（CommandParameter） -->
+                    <Button AutomationProperties.AutomationId="McpDenyButton" DockPanel.Dock="Right" Content="{Binding Texts[McpDeny]}" MinWidth="75" Margin="6,0,0,0"
+                            Command="{Binding Mcp.DenyCommand}" CommandParameter="{Binding Mcp.CurrentConfirmation}" />
+                    <Button AutomationProperties.AutomationId="McpAllowFolderButton" DockPanel.Dock="Right" Content="{Binding Texts[McpAllowFolder]}" MinWidth="75" Margin="6,0,0,0" Padding="6,0"
+                            Command="{Binding Mcp.AllowFolderCommand}" CommandParameter="{Binding Mcp.CurrentConfirmation}"
+                            Visibility="{Binding Mcp.CanAllowFolder, Converter={StaticResource BooleanToVisibility}}" />
+                    <Button AutomationProperties.AutomationId="McpAllowButton" DockPanel.Dock="Right" Content="{Binding Texts[McpAllow]}" MinWidth="75"
+                            Command="{Binding Mcp.AllowCommand}" CommandParameter="{Binding Mcp.CurrentConfirmation}" />
+                    <TextBlock Text="{Binding Mcp.ConfirmText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
             <Grid DockPanel.Dock="Bottom">
                 <Rectangle x:Name="bottomOverlay" />
                 <StatusBar Background="Transparent">
@@ -304,6 +320,10 @@
                     </StatusBarItem>
                     <StatusBarItem>
                         <TextBlock x:Name="copyBufferLabel" Text="{Binding CopyBufferText}" />
+                    </StatusBarItem>
+                    <StatusBarItem HorizontalAlignment="Right" Visibility="{Binding Mcp.IsRunning, Converter={StaticResource BooleanToVisibility}}">
+                        <Button AutomationProperties.AutomationId="McpStatusButton" Content="{Binding Mcp.StatusText}" ToolTip="{Binding Texts[McpStatusTip]}"
+                                Command="{Binding Mcp.CancelCallsCommand}" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" Padding="4,0" />
                     </StatusBarItem>
                 </StatusBar>
             </Grid>

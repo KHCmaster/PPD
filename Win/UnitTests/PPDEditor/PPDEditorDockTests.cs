@@ -123,6 +123,29 @@ namespace UnitTests.PPDEditor
             Assert.Equal(("0", "", "100"), (viewModel.Rows[0].Value, viewModel.Rows[4].Value, viewModel.Rows[8].Value));
         }
 
+        [Fact]
+        public void IniFileWriter_EditingRowsRaisesChanged()
+        {
+            var viewModel = new IniFileWriterViewModel(() => 12.5f, _ => { }, _ => { });
+            var changed = 0;
+            viewModel.Changed += (sender, e) => changed++;
+
+            // 読み込みと消去は、保存していない変更にしない
+            viewModel.SetIni([1, 2, 3, 4], ["e", "n", "h", "x"], 150, "", new MovieTrimmingData(5, 6, 7, 8));
+            viewModel.Clear();
+            Assert.Equal(0, changed);
+
+            // 行の編集、時間の読み込み、動画のカットの反映は、保存していない変更にする
+            viewModel.FindRow("bpm").Value = "128";
+            viewModel.LoadCurrentTime(viewModel.FindRow("start"));
+            viewModel.SetTrimmingData(new MovieTrimmingData(1, 1, 1, 1));
+            Assert.Equal(("128", "12.5"), (viewModel.FindRow("bpm").Value, viewModel.FindRow("start").Value));
+            Assert.Equal(2 + 4, changed);
+            Assert.Null(viewModel.FindRow("unknown"));
+            Assert.Equal(["thumbtimestart", "thumbtimeend", "start", "end", "difficulty easy", "difficulty normal", "difficulty hard", "difficulty extreme",
+                "bpm", "bpmstring", "moviecutleft", "moviecutright", "moviecuttop", "moviecutbottom"], viewModel.Rows.Select(r => r.IniKey));
+        }
+
         sealed class FakeKasiView : IKasiEditorView
         {
             public List<string> Messages { get; } = [];

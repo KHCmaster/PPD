@@ -29,7 +29,7 @@ namespace FlowScriptEnginePPDEditor.FlowSourceObjects.MessageBox
         {
             SetValue(nameof(Text));
             SetValue(nameof(Caption));
-            System.Windows.Forms.MessageBox.Show(Text, Caption);
+            ScriptInteractionHelper.Show(this, Text, Caption, System.Windows.Forms.MessageBoxButtons.OK, () => System.Windows.Forms.MessageBox.Show(Text, Caption));
             OnSuccess();
         }
     }

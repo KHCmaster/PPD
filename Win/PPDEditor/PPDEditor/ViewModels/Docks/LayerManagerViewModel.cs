@@ -60,6 +60,8 @@ namespace PPDEditor.ViewModels.Docks
     public partial class LayerManagerViewModel(ILayerHost host) : DockViewModel
     {
         readonly List<LayerViewModel> layers = [];
+        // レイヤーの id（「L1」など）の番号。起動している間は増えるだけ
+        int lastLayerNumber;
         PPDSheet lastSheet;
         float lastBpm;
         float lastBpmOffset;
@@ -67,6 +69,77 @@ namespace PPDEditor.ViewModels.Docks
         DisplayBeatType lastBeatType;
 
         public IDProvider IDProvider { get; private set; } = new(0);
+
+        /// <summary>
+        /// 次のレイヤーの id を返します。
+        /// </summary>
+        internal string NextLayerId()
+        {
+            lastLayerNumber++;
+            return "L" + lastLayerNumber;
+        }
+
+        /// <summary>
+        /// 名前を入力させずに、レイヤーを上に追加します（新規の操作と同じ設定で作る）。
+        /// </summary>
+        /// <param name="name">レイヤーの名前。</param>
+        /// <param name="displayIndex">表示の順の位置（0 がいちばん上）。null のときはいちばん上。</param>
+        public LayerViewModel AddNewLayer(string name, int? displayIndex)
+        {
+            var layer = CreateLayer(name);
+            var index = displayIndex == null ? layers.Count : Math.Clamp(layers.Count - displayIndex.Value, 0, layers.Count);
+            layers.Insert(index, layer);
+            Relocate();
+            host.RefreshTimeline();
+            OnChanged();
+            return layer;
+        }
+
+        /// <summary>
+        /// 確かめずにレイヤーを削除します（削除のメニューから確認を除いたもの）。
+        /// </summary>
+        public void DeleteWithoutConfirm(LayerViewModel layer)
+        {
+            var index = layers.IndexOf(layer);
+            layers.Remove(layer);
+            Relocate();
+            index = Math.Clamp(index - 1, 0, Math.Max(layers.Count - 1, 0));
+            if (layers.Count != 0)
+            {
+                Select(layers[index]);
+            }
+            host.RefreshTimeline();
+            OnChanged();
+        }
+
+        /// <summary>
+        /// 削除したレイヤーを、元の位置（保存の順）に戻します。
+        /// </summary>
+        public void Restore(LayerViewModel layer, int index)
+        {
+            layers.Insert(Math.Clamp(index, 0, layers.Count), layer);
+            Relocate();
+            host.RefreshTimeline();
+            OnChanged();
+        }
+
+        /// <summary>
+        /// レイヤーを選びます。
+        /// </summary>
+        public void SelectLayer(LayerViewModel layer)
+        {
+            Select(layer);
+        }
+
+        /// <summary>
+        /// レイヤーを複製します（複製のメニューと同じ）。
+        /// </summary>
+        /// <returns>作ったレイヤー。</returns>
+        public LayerViewModel DuplicateLayer(LayerViewModel source)
+        {
+            Duplicate(source);
+            return layers[layers.IndexOf(source) + 1];
+        }
 
         /// <summary>
         /// 表示する順のレイヤー（後ろのレイヤーほど上）です。
@@ -409,9 +482,15 @@ namespace PPDEditor.ViewModels.Docks
         internal LayerViewModel(LayerManagerViewModel owner, string name)
         {
             this.owner = owner;
+            Id = owner.NextLayerId();
             DisplayName = name;
             PPDData.DisplayName = name;
         }
+
+        /// <summary>
+        /// レイヤーの id（「L1」など）です。作ったときに振り、起動している間は変わりません（保存はしない）。
+        /// </summary>
+        public string Id { get; }
 
         public PPDSheet PPDData { get; } = new();
 

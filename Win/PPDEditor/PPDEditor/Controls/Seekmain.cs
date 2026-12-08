@@ -450,6 +450,14 @@ namespace PPDEditor.Controls
                 return onMouseMarkSelectMode;
             }
         }
+
+        /// <summary>
+        /// マウスでドラッグしているか（タイムラインでのシーク、マークの移動、範囲選択、印の移動と、ゲームの画面でのマークの移動）です。
+        /// </summary>
+        public bool IsDragging
+        {
+            get { return timer1.IsEnabled || timer2.IsEnabled || timer3.IsEnabled || timer4.IsEnabled || markSelectMode != MarkSelectMode.None; }
+        }
         public void MoveMark(Point pos, int width, int height)
         {
             PPDSheet ppdsheet = WindowUtility.LayerManager.SelectedPpdSheet;
@@ -867,7 +875,10 @@ namespace PPDEditor.Controls
             }
             return -1;
         }
-        private static void UpdateInfo()
+        /// <summary>
+        /// 選んでいるマークの情報を、プロパティのドックに出します。
+        /// </summary>
+        internal static void UpdateInfo()
         {
             PPDSheet ppdsheet = WindowUtility.LayerManager.SelectedPpdSheet;
             if (ppdsheet == null) return;
@@ -1083,45 +1094,8 @@ namespace PPDEditor.Controls
                     time = AdjusttimeWhenFixed(time);
                     if (copyBuffer != null && copyBuffer.Length > 0)
                     {
-                        var rows = WindowUtility.TimeLineForm.RowManager.OrderedVisibleRows;
                         num = WindowUtility.TimeLineForm.RowManager.GetNormalRowIndex(pos.Y);
-                        float starttime = copyBuffer[0].Time;
-                        int minimum = int.MaxValue;
-                        for (int i = 0; i < copyBuffer.Length; i++)
-                        {
-                            var temp = WindowUtility.TimeLineForm.RowManager.GetRowIndexFromType((int)copyBuffer[i].ButtonType);
-                            if (minimum > temp)
-                            {
-                                minimum = temp;
-                            }
-                        }
-                        ppdsheet.StartGroupCommand();
-                        for (int i = 0; i < copyBuffer.Length; i++)
-                        {
-                            int addnum = (num + WindowUtility.TimeLineForm.RowManager.GetRowIndexFromType((int)copyBuffer[i].ButtonType) - minimum) % rows.Length;
-                            addnum = WindowUtility.TimeLineForm.RowManager.GetTypeFromRowIndex(addnum);
-                            float addtime = time + copyBuffer[i].Time - starttime;
-                            addtime = AdjusttimeWhenFixed(addtime);
-                            if (addtime >= 0 && addtime <= length)
-                            {
-                                Mark newMk = null;
-                                if (copyBuffer[i] is ExMarkData)
-                                {
-                                    var exmk = copyBuffer[i] as ExMarkData;
-                                    newMk = ppdsheet.AddExMark(addtime, addtime + exmk.EndTime - exmk.Time, exmk.X, exmk.Y, exmk.Angle, addnum, ppdsheet.GetCorrectID(copyBuffer[i]));
-                                }
-                                else if (copyBuffer[i] is not null)
-                                {
-                                    newMk = ppdsheet.AddMark(addtime, copyBuffer[i].X, copyBuffer[i].Y, copyBuffer[i].Angle, addnum, ppdsheet.GetCorrectID(copyBuffer[i]));
-                                }
-                                newMk?.CopyParameters(copyBuffer[i]);
-                                if (addnum != (int)copyBuffer[i].ButtonType)
-                                {
-                                    AutoPlacementFlag.Remove(newMk);
-                                }
-                            }
-                        }
-                        ppdsheet.EndGroupCommand();
+                        PasteCopyBuffer(ppdsheet, time, num);
                         ppdsheet.RecStart = new CustomPoint(-1, -1);
                         WindowUtility.Editor.ChangeAreaSelect(false);
                         DrawAndRefresh();
@@ -1136,51 +1110,129 @@ namespace PPDEditor.Controls
                 }
             }
         }
+        /// <summary>
+        /// コピーバッファーのマークです（ないときは null か空）。
+        /// </summary>
+        public MarkData[] CopyBuffer
+        {
+            get
+            {
+                return copyBuffer;
+            }
+        }
+
+        /// <summary>
+        /// マークをコピーバッファーに入れます（ショートカットのコピーと同じ）。
+        /// </summary>
+        public void CopyToBuffer(Mark[] mks)
+        {
+            copyBuffer = new MarkData[mks.Length];
+            for (int i = 0; i < copyBuffer.Length; i++)
+            {
+                if (mks[i] is ExMark exmk)
+                {
+                    copyBuffer[i] = new ExMarkData(exmk.Position.X, exmk.Position.Y, exmk.Rotation, exmk.Time, exmk.EndTime, (ButtonType)exmk.Type, exmk.ID);
+                }
+                else
+                {
+                    copyBuffer[i] = new MarkData(mks[i].Position.X, mks[i].Position.Y, mks[i].Rotation, mks[i].Time, mks[i].Type, mks[i].ID);
+                }
+                foreach (var parameter in mks[i].Parameters)
+                {
+                    copyBuffer[i].AddParameter(parameter.Key, parameter.Value);
+                }
+            }
+            if (copyBuffer.Length > 0)
+            {
+                WindowUtility.Editor.ChangeCopyBuffer(true);
+            }
+        }
+
+        /// <summary>
+        /// コピーバッファーを空にします。
+        /// </summary>
+        public void ClearCopyBuffer()
+        {
+            if (copyBuffer != null && copyBuffer.Length != 0)
+            {
+                copyBuffer = null;
+                WindowUtility.Editor.ChangeCopyBuffer(false);
+            }
+        }
+
+        /// <summary>
+        /// コピーバッファーのマークを貼り付けます（ダブルクリックでの貼り付けと同じ。1 つの元に戻す単位にする）。
+        /// </summary>
+        /// <param name="ppdsheet">貼り付けるレイヤーの譜面。</param>
+        /// <param name="time">最初のマークを置く時間（秒）。固定のときはグリッドに合わせる。</param>
+        /// <param name="rowIndex">最初の行（表示している行の、上からの番号）。</param>
+        /// <returns>置いたマーク。</returns>
+        public List<Mark> PasteCopyBuffer(PPDSheet ppdsheet, float time, int rowIndex)
+        {
+            var added = new List<Mark>();
+            if (copyBuffer == null || copyBuffer.Length == 0)
+            {
+                return added;
+            }
+            var rowManager = WindowUtility.TimeLineForm.RowManager;
+            var rows = rowManager.OrderedVisibleRows;
+            float starttime = copyBuffer[0].Time;
+            int minimum = int.MaxValue;
+            for (int i = 0; i < copyBuffer.Length; i++)
+            {
+                var temp = rowManager.GetRowIndexFromType((int)copyBuffer[i].ButtonType);
+                if (minimum > temp)
+                {
+                    minimum = temp;
+                }
+            }
+            ppdsheet.StartGroupCommand();
+            for (int i = 0; i < copyBuffer.Length; i++)
+            {
+                int addnum = (rowIndex + rowManager.GetRowIndexFromType((int)copyBuffer[i].ButtonType) - minimum) % rows.Length;
+                addnum = rowManager.GetTypeFromRowIndex(addnum);
+                float addtime = time + copyBuffer[i].Time - starttime;
+                addtime = AdjusttimeWhenFixed(addtime);
+                if (addtime >= 0 && addtime <= length)
+                {
+                    Mark newMk = null;
+                    if (copyBuffer[i] is ExMarkData)
+                    {
+                        var exmk = copyBuffer[i] as ExMarkData;
+                        newMk = ppdsheet.AddExMark(addtime, addtime + exmk.EndTime - exmk.Time, exmk.X, exmk.Y, exmk.Angle, addnum, ppdsheet.GetCorrectID(copyBuffer[i]));
+                    }
+                    else if (copyBuffer[i] is not null)
+                    {
+                        newMk = ppdsheet.AddMark(addtime, copyBuffer[i].X, copyBuffer[i].Y, copyBuffer[i].Angle, addnum, ppdsheet.GetCorrectID(copyBuffer[i]));
+                    }
+                    if (newMk != null)
+                    {
+                        newMk.CopyParameters(copyBuffer[i]);
+                        if (addnum != (int)copyBuffer[i].ButtonType)
+                        {
+                            AutoPlacementFlag.Remove(newMk);
+                        }
+                        added.Add(newMk);
+                    }
+                }
+            }
+            ppdsheet.EndGroupCommand();
+            return added;
+        }
+
+        /// <summary>
+        /// 固定（FixOp）のときは、時間をいちばん近いグリッドに合わせます。
+        /// </summary>
+        public float SnapTimeIfFixed(float time)
+        {
+            return AdjusttimeWhenFixed(time);
+        }
+
         private float AdjusttimeWhenFixed(float time)
         {
             if (WindowUtility.Editor.Bpmfixed)
             {
-                double size = 1;
-                switch (DisplayMode)
-                {
-                    case DisplayLineMode.Fourth:
-                        size = 1;
-                        break;
-                    case DisplayLineMode.Eigth:
-                        size = (double)1 / 2;
-                        break;
-                    case DisplayLineMode.Sixteenth:
-                        size = (double)1 / 4;
-                        break;
-                    case DisplayLineMode.ThirtySecond:
-                        size = (double)1 / 8;
-                        break;
-                    case DisplayLineMode.SixtyFourth:
-                        size = (double)1 / 16;
-                        break;
-                    case DisplayLineMode.Twelfth:
-                        size = (double)1 / 3;
-                        break;
-                    case DisplayLineMode.TwentyFourth:
-                        size = (double)1 / 6;
-                        break;
-                    case DisplayLineMode.FourthEighth:
-                        size = (double)1 / 12;
-                        break;
-                }
-
-                double bittime = 60 / (double)bpm;
-                var a = (int)Math.Floor((time - 60 / bpm * bpmStart / bpm) / bittime / size);
-                double st = a * bittime * size + bittime * bpmStart / bpm;
-                double en = (a + 1) * bittime * size + bittime * bpmStart / bpm;
-                if (Math.Abs(time - st) > Math.Abs(time - en))
-                {
-                    time = (float)en;
-                }
-                else
-                {
-                    time = (float)st;
-                }
+                time = Automation.TimingService.SnapToGrid(time, bpm, bpmStart, DisplayMode);
             }
             return time;
         }
@@ -1468,34 +1520,10 @@ namespace PPDEditor.Controls
                         Redo();
                         break;
                     case ShortcutType.CopyMark:
-                        var mks = ppdsheet.GetAreaData();
-                        copyBuffer = new MarkData[mks.Length];
-                        for (int i = 0; i < copyBuffer.Length; i++)
-                        {
-                            if (mks[i] is ExMark exmk)
-                            {
-                                copyBuffer[i] = new ExMarkData(exmk.Position.X, exmk.Position.Y, exmk.Rotation, exmk.Time, exmk.EndTime, (ButtonType)exmk.Type, exmk.ID);
-                            }
-                            else
-                            {
-                                copyBuffer[i] = new MarkData(mks[i].Position.X, mks[i].Position.Y, mks[i].Rotation, mks[i].Time, mks[i].Type, mks[i].ID);
-                            }
-                            foreach (var parameter in mks[i].Parameters)
-                            {
-                                copyBuffer[i].AddParameter(parameter.Key, parameter.Value);
-                            }
-                        }
-                        if (copyBuffer.Length > 0)
-                        {
-                            WindowUtility.Editor.ChangeCopyBuffer(true);
-                        }
+                        CopyToBuffer(ppdsheet.GetAreaData());
                         break;
                     case ShortcutType.ClearCopyBuffer:
-                        if (copyBuffer != null && copyBuffer.Length != 0)
-                        {
-                            copyBuffer = null;
-                            WindowUtility.Editor.ChangeCopyBuffer(false);
-                        }
+                        ClearCopyBuffer();
                         break;
                     case ShortcutType.InterpolateAngleClockwise:
                         AngleInterpolation(true);

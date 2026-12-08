@@ -18,29 +18,30 @@ namespace PPDEditor.Controls
             InitializeComponent();
         }
 
+        // 一覧から外れた行（レイヤーの並べ替えや削除のあと）では、DataContext が DisconnectedItem になるので null にする
         private LayerViewModel ViewModel
         {
-            get { return (LayerViewModel)DataContext; }
+            get { return DataContext as LayerViewModel; }
         }
 
         private void LayerDisplay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             Focus();
-            ViewModel.SelectCommand.Execute(null);
+            ViewModel?.SelectCommand.Execute(null);
         }
 
         // 右クリックのメニューを出すときも選ぶ
         private void LayerDisplay_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
             Focus();
-            ViewModel.SelectCommand.Execute(null);
+            ViewModel?.SelectCommand.Execute(null);
         }
 
         private void VisibleToggle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             // 選択やドラッグにならないように、ここで止める
             e.Handled = true;
-            ViewModel.ToggleVisibleCommand.Execute(null);
+            ViewModel?.ToggleVisibleCommand.Execute(null);
         }
 
         private void Name_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -48,7 +49,7 @@ namespace PPDEditor.Controls
             if (e.ClickCount == 2)
             {
                 e.Handled = true;
-                ViewModel.BeginRenameCommand.Execute(null);
+                ViewModel?.BeginRenameCommand.Execute(null);
             }
         }
 
@@ -67,13 +68,13 @@ namespace PPDEditor.Controls
             if (e.Key == Key.Return)
             {
                 e.Handled = true;
-                ViewModel.EndRenameCommand.Execute(null);
+                ViewModel?.EndRenameCommand.Execute(null);
             }
         }
 
         private void NameBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
-            ViewModel.EndRenameCommand.Execute(null);
+            ViewModel?.EndRenameCommand.Execute(null);
         }
 
         private void MarkColor_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -82,7 +83,7 @@ namespace PPDEditor.Controls
             e.Handled = true;
             if (e.ClickCount == 2)
             {
-                ViewModel.ChangeColorCommand.Execute(null);
+                ViewModel?.ChangeColorCommand.Execute(null);
             }
         }
     }

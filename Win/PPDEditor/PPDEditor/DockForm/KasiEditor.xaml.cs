@@ -69,7 +69,7 @@ namespace PPDEditor
 
         void IKasiEditorView.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         string IKasiEditorView.AskNewText(string text)

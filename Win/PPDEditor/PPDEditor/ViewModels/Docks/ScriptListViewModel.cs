@@ -309,6 +309,79 @@ namespace PPDEditor.ViewModels.Docks
             {
                 return;
             }
+            DeleteNode(node);
+        }
+
+        /// <summary>
+        /// 一番上からのパス（「Commands\a\b」。「/」で区切ってもよい）の項目を返します（ないときは null）。
+        /// </summary>
+        internal ScriptNode FindNode(string treePath)
+        {
+            return FindByPath(treePath.Replace('/', '\\').Trim('\\'));
+        }
+
+        /// <summary>
+        /// 名前を付けて、スクリプトかフォルダーを作ります（自動化から使う）。同じ名前があるときは null を返します。
+        /// </summary>
+        /// <param name="content">スクリプトの中身（null のときは空のスクリプト）。</param>
+        internal ScriptNode CreateNode(ScriptNode folder, string name, bool isFolder, string content)
+        {
+            var path = Path.Combine(GetFullPath(folder), name);
+            if (isFolder)
+            {
+                if (Directory.Exists(path))
+                {
+                    return null;
+                }
+                Directory.CreateDirectory(path);
+            }
+            else
+            {
+                path += ".fsml";
+                if (File.Exists(path))
+                {
+                    return null;
+                }
+                Utility.RecursiveCreateFolder(path);
+                File.WriteAllText(path, content ?? FlowDrawPanel.EmptyFileString, Encoding.UTF8);
+            }
+            var node = folder.AddChild(name, isFolder);
+            folder.IsExpanded = true;
+            if (isFolder)
+            {
+                Modified?.Invoke(this, EventArgs.Empty);
+            }
+            return node;
+        }
+
+        /// <summary>
+        /// 名前を変えます（自動化から使う）。変えられなかったときは false を返します。
+        /// </summary>
+        internal bool RenameNode(ScriptNode node, string newName)
+        {
+            if (node.IsRoot)
+            {
+                return false;
+            }
+            node.EditingName = newName;
+            node.IsEditing = true;
+            EndRename(node, true);
+            return node.Name == newName;
+        }
+
+        /// <summary>
+        /// スクリプトのタブを開きます（自動化から使う）。
+        /// </summary>
+        internal void Open(ScriptNode node)
+        {
+            ScriptSelected?.Invoke(GetFullPath(node) + ".fsml");
+        }
+
+        /// <summary>
+        /// 項目を消します（確かめずに）。
+        /// </summary>
+        internal void DeleteNode(ScriptNode node)
+        {
             var path = GetFullPath(node);
             if (node.IsFolder)
             {

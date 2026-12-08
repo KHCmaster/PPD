@@ -236,6 +236,7 @@ namespace PPDFramework
 #endif
                 DrawEnd();
                 device.DrawEnd();
+                OnFrameDrawn();
                 LastDrawTime = (float)(gameTimer.ElapsedTickTime - beforeDrawTime);
                 afterDraw = afterSleep = afterPresent = Stopwatch.GetTimestamp();
                 try
@@ -404,6 +405,15 @@ namespace PPDFramework
         /// 描画が完全に終わったときの処理です。
         /// </summary>
         protected virtual void DrawEnd()
+        {
+
+        }
+
+        /// <summary>
+        /// フレームを描き終わって、バックバッファーにできあがったとき（表示の前）の処理です。
+        /// <see cref="PPDDevice.CopyBackBuffer"/> でフレームを読み出せます（エディターのスクリーンショットで使う）。
+        /// </summary>
+        protected virtual void OnFrameDrawn()
         {
 
         }

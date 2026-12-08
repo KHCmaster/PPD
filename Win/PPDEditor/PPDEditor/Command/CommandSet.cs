@@ -11,8 +11,29 @@ namespace PPDEditor.Command
             commands = [];
         }
 
+        /// <summary>
+        /// グループの名前です（MCP の操作では「MCP: ツール名」）。名前のないグループは null。
+        /// </summary>
+        public string Label { get; init; }
+
+        /// <summary>
+        /// 最後に入れたコマンドです。ないときは null。
+        /// </summary>
+        public Command LastCommand
+        {
+            get
+            {
+                return commands.Count == 0 ? null : commands[^1];
+            }
+        }
+
         public void AddCommand(Command command)
         {
+            // 最後のコマンドを書き換えてまとめたときは、同じコマンドが渡される（CommandManager.AddCommand と同じ）
+            if (LastCommand == command)
+            {
+                return;
+            }
             commands.Add(command);
         }
 
@@ -26,6 +47,7 @@ namespace PPDEditor.Command
 
         public void EndAdd()
         {
+            commandType = CommandType.None;
             for (int i = 0; i < commands.Count; i++)
             {
                 commandType |= commands[i].CommandType;

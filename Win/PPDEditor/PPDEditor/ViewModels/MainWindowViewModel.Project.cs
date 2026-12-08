@@ -107,6 +107,7 @@ namespace PPDEditor.ViewModels
         {
             ProjectMenusEnabled = IsProjectLoaded;
             ImportEventCommand.NotifyCanExecuteChanged();
+            Mcp?.SetProject(IsProjectLoaded ? CurrentProjectFilePath : "");
         }
 
         private void ChangeWindowText()
@@ -893,16 +894,20 @@ namespace PPDEditor.ViewModels
         /// <returns>閉じてよいかどうか。</returns>
         public bool CanClose()
         {
-            if (!CheckProcess() || !CheckExecutor())
+            // 自動化（MCP の editor_exit）で閉じるときは、確かめと保存を先に済ませている
+            if (!closeWithoutAsking)
             {
-                return false;
-            }
-            if (IsNotSaved)
-            {
-                var answer = view.AskSave(Utility.Language["AskSave"], Utility.Language["Confirm"], false);
-                if (answer == null || answer == true && !SaveProjectAs())
+                if (!CheckProcess() || !CheckExecutor())
                 {
                     return false;
+                }
+                if (IsNotSaved)
+                {
+                    var answer = view.AskSave(Utility.Language["AskSave"], Utility.Language["Confirm"], false);
+                    if (answer == null || answer == true && !SaveProjectAs())
+                    {
+                        return false;
+                    }
                 }
             }
             var (bounds, maximized) = view.Placement;

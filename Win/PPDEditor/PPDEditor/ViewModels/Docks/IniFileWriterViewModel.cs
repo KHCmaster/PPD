@@ -12,21 +12,69 @@ namespace PPDEditor.ViewModels.Docks
     /// <param name="getCurrentTime">タイムラインの今の時間を返します（時間の行に読み込むときに使う）。</param>
     /// <param name="checkBpm">BPM を変えたときに、イベントの最初の BPM を確かめます。</param>
     /// <param name="showError">値が数字でないことを知らせます。</param>
-    public partial class IniFileWriterViewModel(Func<float> getCurrentTime, Action<float> checkBpm, Action<string> showError) : DockViewModel
+    public partial class IniFileWriterViewModel : DockViewModel
     {
+        readonly Func<float> getCurrentTime;
+        readonly Action<float> checkBpm;
+        readonly Action<string> showError;
+
+        public IniFileWriterViewModel(Func<float> getCurrentTime, Action<float> checkBpm, Action<string> showError)
+        {
+            this.getCurrentTime = getCurrentTime;
+            this.checkBpm = checkBpm;
+            this.showError = showError;
+            WatchRows();
+        }
+
         const int TimeRowCount = 4;
         const int BpmRow = 8;
         const string ParseError = "数値変換エラーです。@";
 
-        // 言語ファイルのキーと初期値（行の順）
-        static readonly (string Key, string Default)[] rowDefinitions = [
-            ("SFWLabel1", "0"), ("SFWLabel2", "0"), ("SFWLabel3", "0"), ("SFWLabel4", "0"),
-            ("SFWLabel5", ""), ("SFWLabel6", ""), ("SFWLabel7", ""), ("SFWLabel13", ""),
-            ("SFWLabel8", "100"), ("BPMString", ""),
-            ("SFWLabel9", "0"), ("SFWLabel10", "0"), ("SFWLabel11", "0"), ("SFWLabel12", "0")
+        // 言語ファイルのキーと初期値と、設定ファイルのキー（行の順）
+        static readonly (string Key, string Default, string IniKey)[] rowDefinitions = [
+            ("SFWLabel1", "0", "thumbtimestart"), ("SFWLabel2", "0", "thumbtimeend"), ("SFWLabel3", "0", "start"), ("SFWLabel4", "0", "end"),
+            ("SFWLabel5", "", "difficulty easy"), ("SFWLabel6", "", "difficulty normal"), ("SFWLabel7", "", "difficulty hard"), ("SFWLabel13", "", "difficulty extreme"),
+            ("SFWLabel8", "100", "bpm"), ("BPMString", "", "bpmstring"),
+            ("SFWLabel9", "0", "moviecutleft"), ("SFWLabel10", "0", "moviecutright"), ("SFWLabel11", "0", "moviecuttop"), ("SFWLabel12", "0", "moviecutbottom")
         ];
 
+        /// <summary>
+        /// 設定ファイルのキーの行を返します（ないときは null）。
+        /// </summary>
+        public IniRow FindRow(string iniKey)
+        {
+            return Array.Find(Rows, r => r.IniKey == iniKey);
+        }
+
+        /// <summary>
+        /// 行に今の時間を入れます（行の「時間の読み込み」と同じ）。
+        /// </summary>
+        public void LoadCurrentTime(IniRow row)
+        {
+            LoadTime(row);
+        }
+
         public IniRow[] Rows { get; } = CreateRows();
+
+        // 読み込みや消去のときは、保存していない変更にしない
+        bool loading;
+
+        /// <summary>
+        /// 行の値を変えたら、保存していない変更にします（以前は、行を編集しても変更の印が付かなかった）。
+        /// </summary>
+        private void WatchRows()
+        {
+            foreach (var row in Rows)
+            {
+                row.PropertyChanged += (sender, e) =>
+                {
+                    if (!loading && e.PropertyName == nameof(IniRow.Value))
+                    {
+                        OnChanged();
+                    }
+                };
+            }
+        }
 
         /// <summary>
         /// 曲の ID です。
@@ -57,7 +105,7 @@ namespace PPDEditor.ViewModels.Docks
             var rows = new IniRow[rowDefinitions.Length];
             for (int i = 0; i < rows.Length; i++)
             {
-                rows[i] = new IniRow(rowDefinitions[i].Key, rowDefinitions[i].Default, i < TimeRowCount, i == BpmRow);
+                rows[i] = new IniRow(rowDefinitions[i].Key, rowDefinitions[i].Default, i < TimeRowCount, i == BpmRow) { IniKey = rowDefinitions[i].IniKey };
             }
             return rows;
         }
@@ -79,26 +127,42 @@ namespace PPDEditor.ViewModels.Docks
 
         public void Clear()
         {
-            SongGuid = Guid.NewGuid();
-            for (int i = 0; i < Rows.Length; i++)
+            loading = true;
+            try
             {
-                Rows[i].Value = rowDefinitions[i].Default;
+                SongGuid = Guid.NewGuid();
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    Rows[i].Value = rowDefinitions[i].Default;
+                }
+            }
+            finally
+            {
+                loading = false;
             }
         }
 
         public void SetIni(float[] times, string[] difficulties, float bpm, string bpmString, MovieTrimmingData trimmingData)
         {
-            for (int i = 0; i < TimeRowCount; i++)
+            loading = true;
+            try
             {
-                Rows[i].Value = times[i].ToString();
+                for (int i = 0; i < TimeRowCount; i++)
+                {
+                    Rows[i].Value = times[i].ToString();
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    Rows[4 + i].Value = difficulties[i];
+                }
+                Rows[BpmRow].Value = bpm.ToString();
+                Rows[9].Value = bpmString;
+                SetTrimmingData(trimmingData);
             }
-            for (int i = 0; i < 4; i++)
+            finally
             {
-                Rows[4 + i].Value = difficulties[i];
+                loading = false;
             }
-            Rows[BpmRow].Value = bpm.ToString();
-            Rows[9].Value = bpmString;
-            SetTrimmingData(trimmingData);
         }
 
         public void SetTrimmingData(MovieTrimmingData trimmingData)
@@ -165,6 +229,11 @@ namespace PPDEditor.ViewModels.Docks
     public class IniRow(string nameKey, string value, bool isTime, bool isBpm) : ObservableObject
     {
         public string NameKey { get; } = nameKey;
+
+        /// <summary>
+        /// 設定ファイル（data.ini）のキーです。
+        /// </summary>
+        public string IniKey { get; init; }
 
         public string Name
         {

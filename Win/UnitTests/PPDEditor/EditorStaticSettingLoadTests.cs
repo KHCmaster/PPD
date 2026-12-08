@@ -27,9 +27,10 @@ namespace UnitTests.PPDEditor
         {
             for (var i = 0; i < fields.Length; i++)
             {
-                if (saved[i] is Array a)
+                // 長さが同じ配列は中身を戻す（ほかから参照されている配列はそのまま使う）。Load で置き換わった配列は元の配列に戻す
+                if (saved[i] is Array a && fields[i].GetValue(null) is Array current && current.Length == a.Length)
                 {
-                    Array.Copy(a, (Array)fields[i].GetValue(null), a.Length);
+                    Array.Copy(a, current, a.Length);
                 }
                 else
                 {
@@ -95,6 +96,27 @@ namespace UnitTests.PPDEditor
             }
 
             Assert.Equal(0.25f, PPDStaticSetting.MovieLatency);
+        }
+
+        [Fact]
+        public void Load_ReadsMcpFileAccessSettings()
+        {
+            // 既定は確かめる。許すフォルダーは「|」で区切り、絶対パスでないものと重なったものは飛ばす
+            PPDStaticSetting.Load("[Size]1,1");
+            Assert.True(PPDStaticSetting.McpConfirmFileAccess);
+            Assert.Empty(PPDStaticSetting.McpAllowedFolders);
+
+            PPDStaticSetting.Load("[McpConfirmFileAccess]0\n[McpAllowedFolders]C:\\Songs| relative |D:\\Charts|c:\\songs");
+            Assert.False(PPDStaticSetting.McpConfirmFileAccess);
+            Assert.Equal([@"C:\Songs", @"D:\Charts"], PPDStaticSetting.McpAllowedFolders);
+        }
+
+        [Fact]
+        public void ParseFolders_ReadsLinesFromSettingWindow()
+        {
+            // 設定の画面では 1 行に 1 つ書く
+            Assert.Equal([@"C:\a", @"D:\b"], PPDStaticSetting.ParseFolders("C:\\a\r\n\r\n  D:\\b  \n"));
+            Assert.Empty(PPDStaticSetting.ParseFolders(null));
         }
 
         [Theory]

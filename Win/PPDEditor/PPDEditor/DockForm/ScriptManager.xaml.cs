@@ -119,7 +119,7 @@ namespace PPDEditor.DockForm
 
         void IScriptWorkspace.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         void FlowSearchPanel_SelectionChanged(SearchResultItem obj)

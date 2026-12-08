@@ -155,7 +155,7 @@ namespace PPDEditor.DockForm
 
         void IGeometryHost.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         SquareGrid IGeometryHost.EditGrid(SquareGrid grid)

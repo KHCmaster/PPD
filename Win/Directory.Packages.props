@@ -11,6 +11,8 @@
     <PackageVersion Include="DotNetProjects.WpfToolkit.DataVisualization" Version="6.1.94" />
     <PackageVersion Include="MessagePack" Version="3.1.11" />
     <PackageVersion Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
+    <!-- PPDEditor の MCP サーバー（仕様 2026-07-28）。SDK は短い間隔で更新されるので、上げるときは tools/list のスナップショットのテストで変化を確かめる -->
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Vortice.Mathematics" Version="2.1.1" />
     <PackageVersion Include="Vortice.DirectInput" Version="3.8.3" />

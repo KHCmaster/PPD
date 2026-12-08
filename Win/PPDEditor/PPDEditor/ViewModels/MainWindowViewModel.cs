@@ -209,6 +209,11 @@ namespace PPDEditor.ViewModels
             EditorSettingsStore.SaveShortcuts(WindowUtility.Seekmain.ShortcutManager);
         }
 
+        /// <summary>
+        /// MCP のサーバーです（画面が作る。テストでは null）。
+        /// </summary>
+        public Mcp.McpController Mcp { get; set; }
+
         #endregion
 
         #region 言語
@@ -688,7 +693,9 @@ namespace PPDEditor.ViewModels
             var viewModel = new SettingViewModel(WindowUtility.Seekmain.ShortcutManager);
             if (view.ShowDialog(viewModel))
             {
+                var wasMcpEnabled = PPDStaticSetting.EnableMcpServer;
                 viewModel.Apply();
+                Mcp?.ApplySettings(wasMcpEnabled);
                 EditorSettingsStore.SaveShortcuts(WindowUtility.Seekmain.ShortcutManager);
                 ReadCommands();
                 if (viewModel.ShouldRestart)

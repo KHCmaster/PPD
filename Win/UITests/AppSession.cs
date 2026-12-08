@@ -61,6 +61,14 @@ namespace UITests
 
         public Window MainWindow { get; }
 
+        /// <summary>
+        /// アプリのプロセスの ID です。
+        /// </summary>
+        public int ProcessId
+        {
+            get { return application.ProcessId; }
+        }
+
         private AppSession(string sourceDirectory, string exeName, AppStartOptions options)
         {
             WorkDirectory = Path.Combine(Path.GetTempPath(), "PPDUITests", Guid.NewGuid().ToString("N"));
@@ -75,7 +83,7 @@ namespace UITests
                 DeleteWorkDirectory();
                 throw;
             }
-            var startInfo = new ProcessStartInfo(Path.Combine(WorkDirectory, exeName))
+            var startInfo = new ProcessStartInfo(Path.Combine(WorkDirectory, exeName), options.Arguments)
             {
                 WorkingDirectory = WorkDirectory,
                 UseShellExecute = false
@@ -531,5 +539,10 @@ namespace UITests
         /// メインのウィンドウが開くまで待つ時間です。省略したときは既定の時間。
         /// </summary>
         public TimeSpan? StartupTimeout { get; init; }
+
+        /// <summary>
+        /// 起動の引数です。
+        /// </summary>
+        public string Arguments { get; init; } = "";
     }
 }

@@ -118,13 +118,12 @@ namespace PPDEditor
 
         void IEventManagerHost.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         bool IEventManagerHost.Confirm(string text, string caption, bool yesNo)
         {
-            var result = MessageBox.Show(Window.GetWindow(this), text, caption, yesNo ? MessageBoxButton.YesNo : MessageBoxButton.OKCancel);
-            return result == MessageBoxResult.Yes || result == MessageBoxResult.OK;
+            return Automation.EditorInteraction.Confirm(this, text, caption, yesNo);
         }
 
         void IEventManagerHost.ShowSelectedRow()

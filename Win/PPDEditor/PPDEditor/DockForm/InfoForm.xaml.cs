@@ -99,7 +99,7 @@ namespace PPDEditor
 
         void IInfoEditor.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         Dictionary<string, string> IInfoEditor.EditParameters(Dictionary<string, string> parameters, string[] existKeys)

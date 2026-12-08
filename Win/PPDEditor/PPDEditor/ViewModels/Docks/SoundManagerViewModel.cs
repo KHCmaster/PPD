@@ -402,12 +402,27 @@ namespace PPDEditor.ViewModels.Docks
                 host.ShowMessage(Texts["SMDeleteNosound"]);
                 return;
             }
-            var otherScdPaths = host.GetOtherDifficultyScdPaths();
-            if (otherScdPaths.Length > 0 && !host.Confirm(Texts["DeleteSoundConfirmContent"], Texts["DeleteSoundConfirm"]))
+            if (OtherDifficultyScdPaths.Length > 0 && !host.Confirm(Texts["DeleteSoundConfirmContent"], Texts["DeleteSoundConfirm"]))
             {
                 return;
             }
+            DeleteSoundAt(index);
+        }
 
+        /// <summary>
+        /// ほかの難易度の割り当てのファイル（.scd）のパスです（音を消すと、そちらの割り当てからも外す）。
+        /// </summary>
+        internal string[] OtherDifficultyScdPaths
+        {
+            get { return host.GetOtherDifficultyScdPaths(); }
+        }
+
+        /// <summary>
+        /// 音を消します（確かめずに。ほかの難易度の割り当てのファイルからも外す）。
+        /// </summary>
+        /// <param name="index">音の番号（1 から）。</param>
+        internal void DeleteSoundAt(int index)
+        {
             var path = data.Paths[index];
             if (data.RemoveSound(index))
             {
@@ -418,13 +433,49 @@ namespace PPDEditor.ViewModels.Docks
                 slot.SelectedIndex = SoundChangeList.ShiftIndex((ushort)slot.SelectedIndex, index);
             }
             PreviewIndex = 0;
-            foreach (var scdPath in otherScdPaths)
+            foreach (var scdPath in OtherDifficultyScdPaths)
             {
                 SoundChangeList.RemoveSoundFromFile(scdPath, index);
             }
             RefreshSoundNames();
             RefreshRows();
             OnChanged();
+            host.RefreshTimeline();
+        }
+
+        /// <summary>
+        /// 試しに鳴らします（自動化から使う）。
+        /// </summary>
+        /// <param name="index">音の番号（1 から）。</param>
+        internal void PlaySoundAt(int index)
+        {
+            host.PlaySound(data.Paths[index], PreviewVolume);
+        }
+
+        /// <summary>
+        /// 割り当ての一覧のコピーです（時間と、ボタンごとの音の番号。自動化から使う）。
+        /// </summary>
+        internal KeyValuePair<float, ushort[]>[] ChangeEntries
+        {
+            get { return [.. Enumerable.Range(0, data.Count).Select(i => new KeyValuePair<float, ushort[]>(data.Times[i], [.. data.Changes[i]]))]; }
+        }
+
+        /// <summary>
+        /// 割り当てをすべて入れ替えます（音の一覧は変えない。自動化から使う）。変更の印を付け、タイムラインを描き直します。
+        /// </summary>
+        internal void ReplaceChanges(IEnumerable<KeyValuePair<float, ushort[]>> entries)
+        {
+            while (data.Count > 0)
+            {
+                data.RemoveChangeAt(data.Count - 1);
+            }
+            foreach (var pair in entries)
+            {
+                data.AddChange(pair.Key, [.. pair.Value]);
+            }
+            RefreshRows();
+            OnChanged();
+            host.RefreshTimeline();
         }
 
         /// <summary>
@@ -448,7 +499,15 @@ namespace PPDEditor.ViewModels.Docks
             {
                 return;
             }
-            var path = paths[0];
+            ReplaceSoundAt(index, paths[0]);
+        }
+
+        /// <summary>
+        /// 音のファイルを入れ替えます（同じファイルのときは読み込み直す）。
+        /// </summary>
+        /// <param name="index">音の番号（1 から）。</param>
+        internal void ReplaceSoundAt(int index, string path)
+        {
             var oldPath = data.Paths[index];
             if (oldPath == path)
             {

@@ -117,6 +117,29 @@ namespace PPDEditor.ViewModels.Docks
             Refresh();
         }
 
+        /// <summary>
+        /// 歌詞の一覧のコピーです（時間の順。自動化から使う）。
+        /// </summary>
+        internal KeyValuePair<float, string>[] Entries
+        {
+            get { return [.. data.Items]; }
+        }
+
+        /// <summary>
+        /// 歌詞をすべて入れ替えます（自動化から使う）。変更の印を付け、タイムラインを描き直します。
+        /// </summary>
+        internal void ReplaceAll(IEnumerable<KeyValuePair<float, string>> entries)
+        {
+            data.Clear();
+            foreach (var pair in entries)
+            {
+                data.Add(pair.Key, pair.Value);
+            }
+            Refresh();
+            OnChanged();
+            view.RefreshTimeline();
+        }
+
         // 選んでいる行は、行の番号で保つ（以前の DataGridView と同じ）
         private void Refresh()
         {

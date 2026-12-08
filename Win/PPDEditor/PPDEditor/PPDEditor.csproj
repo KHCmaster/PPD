@@ -33,6 +33,7 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Dirkster.AvalonDock" />
     <PackageReference Include="Dirkster.AvalonDock.Serializer.Xml" />
+    <PackageReference Include="ModelContextProtocol.Core" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="Vortice.DirectInput" />
     <PackageReference Include="System.Data.SQLite.Core" />
@@ -66,6 +67,9 @@
       <Generator>PublicResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
+    <!-- MCP のファイルの形（JSON Schema）。リソースとして返す -->
+    <None Remove="Mcp\Schemas\*.json" />
+    <EmbeddedResource Include="Mcp\Schemas\*.json" LogicalName="PPDEditor.Mcp.Schemas.%(Filename)%(Extension)" />
     <None Update="Commands\PosAndAngleLoader\Command.fsml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

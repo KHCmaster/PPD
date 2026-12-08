@@ -21,7 +21,7 @@ namespace FlowScriptEnginePPDEditor.FlowSourceObjects.MessageBox
         public override void In(FlowScriptEngine.FlowEventArgs e)
         {
             SetValue(nameof(Text));
-            System.Windows.Forms.MessageBox.Show(Text);
+            ScriptInteractionHelper.Show(this, Text, string.Empty, System.Windows.Forms.MessageBoxButtons.OK, () => System.Windows.Forms.MessageBox.Show(Text));
             OnSuccess();
         }
     }

@@ -22,6 +22,7 @@ namespace PPDShared
             "PPD",
             "PPDConfig",
             "PPDEditor",
+            "PPDEditorMcp",
             "PPDExpansion",
             "PPDMultiServerService",
             "PPDUpdater",
@@ -29,10 +30,11 @@ namespace PPDShared
 
         /// <summary>
         /// 設定ファイル（名前.dll.config）の無いアプリです。
-        /// PPDMultiServerService の設定は MultiRoomInfo.xml に書く。
+        /// PPDMultiServerService の設定は MultiRoomInfo.xml に書く。PPDEditorMcp（MCP の中継）は引数だけで動く。
         /// </summary>
         private static readonly string[] applicationsWithoutConfig =
         [
+            "PPDEditorMcp",
             "PPDMultiServerService",
         ];
 
