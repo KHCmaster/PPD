@@ -101,11 +101,11 @@ namespace UITests.PPDEditor
         {
             var showMenu = session.FindMenuItem("ShowMenu");
             showMenu.Expand();
-            // ドックの 16 個の後に、配置の読み込みと固定の項目がある
-            var shown = showMenu.Items.Take(16).Select(item => item.Properties.ItemStatus.ValueOrDefault == "True").ToArray();
+            // ドックの 17 個の後に、配置の読み込みと固定の項目がある
+            var shown = showMenu.Items.Take(17).Select(item => item.Properties.ItemStatus.ValueOrDefault == "True").ToArray();
             showMenu.Collapse();
 
-            // 表示のメニューの順: ゲーム、タイムライン、プロパティ、位置と角度、歌詞、音、ini、BPM、レイヤー、イベント、図形、メモ、リソース、スクリプト、統計、ヘルプ
+            // 表示のメニューの順: ゲーム、タイムライン、プロパティ、位置と角度、歌詞、音、ini、BPM、レイヤー、イベント、図形、メモ、リソース、スクリプト、統計、自動配置、ヘルプ
             Assert.True(shown[0], "ゲームの画面");
             Assert.True(shown[1], "タイムライン");
             Assert.True(shown[2], "プロパティ");
@@ -114,6 +114,7 @@ namespace UITests.PPDEditor
             Assert.False(shown[11], "隠したメモ");
             // 配置のファイルにないウィンドウは出さない
             Assert.False(shown[3], "位置と角度: " + string.Join(",", shown));
+            Assert.False(shown[15], "自動配置: " + string.Join(",", shown));
         }
     }
 }

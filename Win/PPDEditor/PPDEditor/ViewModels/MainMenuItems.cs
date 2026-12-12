@@ -23,6 +23,7 @@ namespace PPDEditor.ViewModels
         ResourceManager,
         ScriptManager,
         StatsManager,
+        AutoPlacement,
         Help,
     }
 

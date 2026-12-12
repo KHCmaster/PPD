@@ -957,6 +957,11 @@ namespace PPDEditor.Controls
                                 if (addtime >= 0 && addtime <= length)
                                 {
                                     var parameters = marks[i].Parameters;
+                                    if (addnum != (int)marks[i].Type)
+                                    {
+                                        // ボタンを変えたので、自動配置の印は外す
+                                        parameters = AutoPlacementFlag.Without(parameters);
+                                    }
                                     if (marks[i] is ExMark)
                                     {
                                         var exmk = marks[i] as ExMark;
@@ -984,6 +989,11 @@ namespace PPDEditor.Controls
                     {
                         var mark = ppdsheet.SelectedMark;
                         var parameters = mark.Parameters;
+                        if (num != (int)mark.Type)
+                        {
+                            // ボタンを変えたので、自動配置の印は外す
+                            parameters = AutoPlacementFlag.Without(parameters);
+                        }
                         ppdsheet.StartGroupCommand();
                         if (moveMarkState == MoveMarkState.MoveToOther)
                         {
@@ -1105,6 +1115,10 @@ namespace PPDEditor.Controls
                                     newMk = ppdsheet.AddMark(addtime, copyBuffer[i].X, copyBuffer[i].Y, copyBuffer[i].Angle, addnum, ppdsheet.GetCorrectID(copyBuffer[i]));
                                 }
                                 newMk?.CopyParameters(copyBuffer[i]);
+                                if (addnum != (int)copyBuffer[i].ButtonType)
+                                {
+                                    AutoPlacementFlag.Remove(newMk);
+                                }
                             }
                         }
                         ppdsheet.EndGroupCommand();
@@ -1491,6 +1505,32 @@ namespace PPDEditor.Controls
                         break;
                     case ShortcutType.InterpolatePosition:
                         PositionInterpolation();
+                        break;
+                    case ShortcutType.AssignID:
+                        AssignID();
+                        break;
+                    case ShortcutType.DeassignID:
+                        // 右クリックのメニューと同じ（パラメーターのあるマークは、消してよいかを確かめる）
+                        WindowUtility.TimeLineForm.ViewModel.UnassignIDCommand.Execute(null);
+                        break;
+                    case ShortcutType.SwapLine:
+                        WindowUtility.Editor.SwapLineCommand.Execute(null);
+                        break;
+                    case ShortcutType.ForceFitLayer:
+                        ForceToNearBar(false);
+                        break;
+                    case ShortcutType.ForceFitSelection:
+                        ForceToNearBar(true);
+                        break;
+                    // 自動配置は編集のメニューと同じ（範囲にマークがないときなどは、メッセージを出す）
+                    case ShortcutType.AutoPlaceSelection:
+                        WindowUtility.Editor.AutoPlaceSelectionCommand.Execute(null);
+                        break;
+                    case ShortcutType.AutoPlaceLayer:
+                        WindowUtility.Editor.AutoPlaceLayerCommand.Execute(null);
+                        break;
+                    case ShortcutType.ShowAutoPlacementSettings:
+                        WindowUtility.Editor.ShowAutoPlacementSettingsCommand.Execute(null);
                         break;
                 }
             }

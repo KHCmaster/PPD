@@ -15,6 +15,7 @@ namespace PPDEditor.Command.PPDSheet
 
         readonly SortedList<float, Mark>[] data;
         readonly Mark selectedMark;
+        readonly AutoPlacementFlag.Removal flags = new();
 
         public SetDataFromSelectionCommand(SortedList<float, Mark>[] data, Vector2[] positions, float[] angles, bool reverse, bool withAngle, Mark selectedMark)
         {
@@ -77,6 +78,7 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         mk.Rotation = angles[i];
                     }
+                    flags.Remove(mk);
                     iter++;
                     if (iter >= data[(int)selectedMark.Type].Count) break;
                 }
@@ -91,6 +93,7 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         mk.Rotation = angles[i];
                     }
+                    flags.Remove(mk);
                     iter--;
                     if (iter < 0) break;
                 }
@@ -128,6 +131,7 @@ namespace PPDEditor.Command.PPDSheet
                     if (iter < 0) break;
                 }
             }
+            flags.Restore();
         }
 
         public override CommandType CommandType

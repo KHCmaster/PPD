@@ -17,6 +17,8 @@ namespace PPDEditor.Command.PPDSheet
         private float rotation = rotation;
         private Vector2 lastPosition = mk.Position;
         private readonly float lastRotation = mk.Rotation;
+        // 位置か角度を変えたら自動配置の印を外す（マウスで元の値に戻したときは戻す）
+        private readonly AutoPlacementFlag.Removal flags = new();
 
         public Mark Mark
         {
@@ -69,6 +71,14 @@ namespace PPDEditor.Command.PPDSheet
                     mk.Rotation = rotation;
                     break;
             }
+            if (transType == TransType.Position ? mk.Position == lastPosition : mk.Rotation == lastRotation)
+            {
+                flags.Restore(mk);
+            }
+            else
+            {
+                flags.Remove(mk);
+            }
         }
 
         public override void Undo()
@@ -82,6 +92,7 @@ namespace PPDEditor.Command.PPDSheet
                     mk.Rotation = lastRotation;
                     break;
             }
+            flags.Restore();
         }
 
         public override CommandType CommandType

@@ -69,10 +69,22 @@ namespace UITests
         }
 
         /// <summary>
-        /// ウィンドウの DPI の倍率です（96 DPI のときが 1）。
+        /// ウィンドウのある画面の DPI の倍率です（96 DPI のときが 1）。アプリの中の位置（WPF の単位）を、画面のピクセルにする倍率。
         /// </summary>
+        /// <remarks>
+        /// ウィンドウの DPI（GetDpiForWindow）は、モニターごとの DPI に対応していないアプリでは、システムの DPI（サインインしたときの画面の倍率）になる。
+        /// 画面の倍率がそれと違う（サインインした後に倍率を変えた、倍率の違う画面に出した）ときは、Windows がウィンドウを拡大して表示するので、
+        /// どのアプリでも、アプリの中の位置を画面のピクセルにする倍率は画面の DPI で決まる（テストのプロセスはモニターごとの DPI に対応しているので、本当の値が分かる）。
+        /// </remarks>
         public static double GetScale(IntPtr handle)
         {
+            const uint MONITOR_DEFAULTTONEAREST = 2;
+            const int MDT_EFFECTIVE_DPI = 0;
+            var monitor = MonitorFromWindow(handle, MONITOR_DEFAULTTONEAREST);
+            if (monitor != IntPtr.Zero && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out var monitorDpi, out _) == 0 && monitorDpi != 0)
+            {
+                return monitorDpi / 96.0;
+            }
             var dpi = GetDpiForWindow(handle);
             return dpi == 0 ? 1 : dpi / 96.0;
         }
@@ -105,6 +117,12 @@ namespace UITests
 
         [DllImport("user32.dll")]
         static extern uint GetDpiForWindow(IntPtr handle);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
+
+        [DllImport("shcore.dll")]
+        static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

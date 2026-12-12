@@ -35,7 +35,8 @@ namespace PPDEditor.FlowScript
             // スクリプトにもマークの ID を見せる（以前は写しておらず、いつも 0 だった）
             ID = mark.ID;
             Parameters = [];
-            foreach (var pair in mark.Parameters)
+            // 自動配置の印（AutoPlacementFlag）はスクリプトにも見せない
+            foreach (var pair in AutoPlacementFlag.Visible(mark.Parameters))
             {
                 Parameters.Add(pair.Key, pair.Value);
             }

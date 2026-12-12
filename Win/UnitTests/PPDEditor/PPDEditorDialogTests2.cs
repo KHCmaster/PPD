@@ -1,3 +1,4 @@
+using PPDConfiguration;
 using PPDEditor;
 using PPDEditor.ViewModels;
 using PPDEditor.ViewModels.Dialogs;
@@ -333,6 +334,57 @@ namespace UnitTests.PPDEditor
                 Assert.Null(manager.GetShortcut(Keys.Z, true, false, false));
                 Assert.Equal(ShortcutType.Redo, manager.GetShortcut(Keys.U, false, true, false).ShortcutType);
             });
+        }
+
+        static ShortcutType[] FixedCommands()
+        {
+            return [.. Enum.GetValues<ShortcutType>().Where(type => type is not ShortcutType.None and not ShortcutType.Custom)];
+        }
+
+        [Fact]
+        public void Setting_ListsEveryCommandAndAssignsKeys()
+        {
+            KeepStaticSettings(() =>
+            {
+                var manager = CreateShortcuts();
+                var viewModel = new SettingViewModel(manager) { View = view };
+
+                // 決まったコマンドは、キーがなくても種類の順にすべて並べ、名前を出す
+                var rows = viewModel.Rows.Where(r => r.ShortcutType != ShortcutType.Custom).ToArray();
+                Assert.Equal(FixedCommands(), rows.Select(r => r.ShortcutType));
+                Assert.All(rows, row => Assert.False(String.IsNullOrEmpty(row.Command), row.ShortcutType.ToString()));
+                Assert.Equal("", rows.Single(r => r.ShortcutType == ShortcutType.AutoPlaceSelection).Key);
+
+                // メニューにあるコマンド（自動配置など）にも割り当てられる
+                viewModel.SelectedRow = rows.Single(r => r.ShortcutType == ShortcutType.AutoPlaceSelection);
+                viewModel.AssignKey(Keys.A, true, true, false);
+                viewModel.SelectedRow = rows.Single(r => r.ShortcutType == ShortcutType.ForceFitSelection);
+                viewModel.AssignKey(Keys.F7, false, false, false);
+                Assert.True(Ok(viewModel));
+                viewModel.Apply();
+
+                Assert.Equal(ShortcutType.AutoPlaceSelection, manager.GetShortcut(Keys.A, true, true, false).ShortcutType);
+                Assert.Equal(ShortcutType.ForceFitSelection, manager.GetShortcut(Keys.F7, false, false, false).ShortcutType);
+                Assert.Equal(ShortcutType.Undo, manager.GetShortcut(Keys.Z, true, false, false).ShortcutType);
+            });
+        }
+
+        [Theory]
+        [InlineData("jp")]
+        [InlineData("en")]
+        [InlineData("es")]
+        [InlineData("kr")]
+        [InlineData("zh1")]
+        [InlineData("zh2")]
+        public void Setting_CommandNamesAreInEveryLanguageFile(string language)
+        {
+            var file = new SettingReader(File.ReadAllText(Path.Combine("Lang", $"lang_PPDEditor_{language}.ini")));
+
+            // ショートカットの一覧には、コマンドの種類の名前をキーにして言語のファイルの文字を出す
+            Assert.All(FixedCommands(), type => Assert.False(String.IsNullOrEmpty(file.ReadString(type.ToString())), type.ToString()));
+            // タイムラインの右クリックのメニューと同じコマンドは、同じ名前にする
+            Assert.Equal(file.ReadString("APReplaceSelectionMenu"), file.ReadString(nameof(ShortcutType.AutoPlaceSelection)));
+            Assert.Equal(file.ReadString("APShowSettings"), file.ReadString(nameof(ShortcutType.ShowAutoPlacementSettings)));
         }
     }
 }

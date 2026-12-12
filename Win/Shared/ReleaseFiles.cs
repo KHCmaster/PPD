@@ -71,6 +71,7 @@ namespace PPDShared
             "PPDMultiCommon.dll",
             "PPDMultiServer.dll",
             "PPDPack.dll",
+            "PPDPlacement.dll",
             "PPDShareComponent.dll",
             "PPDSound.dll",
             "AvalonDock.dll",

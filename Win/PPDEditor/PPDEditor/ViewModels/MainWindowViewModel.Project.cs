@@ -42,6 +42,7 @@ namespace PPDEditor.ViewModels
         private static ScriptManager Scripts => WindowUtility.ScriptManager;
         private static PosAndAngleLoaderSaver PosAndAngle => WindowUtility.PosAndAngleLoaderSaver;
         private static InfoForm Info => WindowUtility.InfoForm;
+        private static AutoPlacementDock AutoPlacementDock => WindowUtility.AutoPlacementDock;
 
         [ObservableProperty]
         public partial string WindowTitle { get; set; } = "PPDEditor";
@@ -434,6 +435,10 @@ namespace PPDEditor.ViewModels
             setting.ReplaceOrAdd(headdot + "connect", Connect);
             setting.ReplaceOrAdd(headdot + "modlist", ModList);
             setting.ReplaceOrAdd(headdot + "disableexpansion", DisableExpansion);
+            foreach (var pair in AutoPlacementDock.ViewModel.GetProjectSettings())
+            {
+                setting.ReplaceOrAdd(headdot + pair.Key, pair.Value);
+            }
 
             setting.ReplaceOrAdd("memo", Memo.MemoText.Replace("[", "\\[").Replace("]", "\\]"));
             Memo.ContentSaved();
@@ -546,6 +551,7 @@ namespace PPDEditor.ViewModels
             Resources.Clear();
             Scripts.Clear();
             Memo.Clear();
+            AutoPlacementDock.ViewModel.ResetSettings();
 
             BPM = 100;
             BPMOffset = 0;
@@ -788,6 +794,8 @@ namespace PPDEditor.ViewModels
 
             int.TryParse(setting.ReadString(headdot + "anglerestriction"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int anglerestriction);
             Geometry.AngleRestriction = anglerestriction;
+
+            AutoPlacementDock.ViewModel.LoadProjectSettings(key => setting.ReadString(headdot + key));
         }
 
         private static bool IsNumber(string s)

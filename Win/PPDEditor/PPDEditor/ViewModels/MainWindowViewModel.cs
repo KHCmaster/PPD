@@ -126,6 +126,7 @@ namespace PPDEditor.ViewModels
                 new(DockKind.ResourceManager, "ResourceManager"),
                 new(DockKind.ScriptManager, "ScriptManager"),
                 new(DockKind.StatsManager, "StatsManager"),
+                new(DockKind.AutoPlacement, "AutoPlacement"),
                 new(DockKind.Help, "Help"),
             ];
             Texts.PropertyChanged += (sender, e) => OnLanguageChanged();

@@ -58,6 +58,7 @@
     <ProjectReference Include="..\..\PPDInput\PPDInput.csproj" />
     <ProjectReference Include="..\..\PPDMovie\PPDMovie.csproj" />
     <ProjectReference Include="..\..\PPDPack\PPDPack.csproj" />
+    <ProjectReference Include="..\..\PPDPlacement\PPDPlacement.csproj" />
     <ProjectReference Include="..\..\PPDShareComponent\PPDShareComponent.csproj" />
   </ItemGroup>
   <ItemGroup>

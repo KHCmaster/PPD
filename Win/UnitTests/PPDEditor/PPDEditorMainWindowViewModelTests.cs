@@ -88,8 +88,10 @@ namespace UnitTests.PPDEditor
             Assert.Equal(8, viewModel.DisplayModes.Length);
             Assert.Equal(Utility.Language["Displaylevel1"], viewModel.DisplayModes[0].Text);
             Assert.Equal(4, viewModel.BeatTypes.Length);
-            Assert.Equal(16, viewModel.Docks.Length);
+            Assert.Equal(17, viewModel.Docks.Length);
             Assert.Equal(DockKind.GameWindow, viewModel.Docks[0].Kind);
+            // 自動配置のドックはヘルプの前
+            Assert.Equal([DockKind.AutoPlacement, DockKind.Help], viewModel.Docks[^2..].Select(d => d.Kind));
             Assert.Equal("PPDEditor", viewModel.WindowTitle);
             Assert.False(viewModel.IsProjectLoaded);
             Assert.Equal(0, viewModel.AvailableDifficultyCount);

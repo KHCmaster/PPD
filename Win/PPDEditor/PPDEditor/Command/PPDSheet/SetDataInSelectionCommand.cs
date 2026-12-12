@@ -13,6 +13,7 @@ namespace PPDEditor.Command.PPDSheet
         readonly bool withAngle;
 
         readonly Mark[] mks;
+        readonly AutoPlacementFlag.Removal flags = new();
 
         public SetDataInSelectionCommand(Mark[] mks, Vector2[] positions, float[] angles, bool reverse, bool withAngle)
         {
@@ -72,6 +73,7 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         mks[iter].Rotation = angles[i];
                     }
+                    flags.Remove(mks[iter]);
                     iter++;
                     if (iter >= mks.Length) break;
                 }
@@ -86,6 +88,7 @@ namespace PPDEditor.Command.PPDSheet
                     {
                         mks[iter].Rotation = angles[i];
                     }
+                    flags.Remove(mks[iter]);
                     iter--;
                     if (iter < 0) break;
                 }
@@ -123,6 +126,7 @@ namespace PPDEditor.Command.PPDSheet
                     if (iter < 0) break;
                 }
             }
+            flags.Restore();
         }
 
         public override CommandType CommandType

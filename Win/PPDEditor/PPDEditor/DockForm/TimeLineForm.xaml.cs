@@ -76,7 +76,7 @@ namespace PPDEditor
 
         private void ContextMenu_Opened(object sender, RoutedEventArgs e)
         {
-            ViewModel.RefreshPresets();
+            ViewModel.RefreshMenu();
         }
 
         void ITimeLineOperations.AssignID()
@@ -128,6 +128,21 @@ namespace PPDEditor
         void ITimeLineOperations.UnapplyParameters(KeyValuePair<string, string>[] parameters)
         {
             WindowUtility.InfoForm.UnapplyParameters(parameters);
+        }
+
+        bool ITimeLineOperations.HasAreaSelection
+        {
+            get { return WindowUtility.LayerManager.SelectedPpdSheet?.HasAreaSelection == true; }
+        }
+
+        void ITimeLineOperations.AutoPlaceSelection()
+        {
+            WindowUtility.Editor.AutoPlaceSelectionCommand.Execute(null);
+        }
+
+        void ITimeLineOperations.ShowAutoPlacementSettings()
+        {
+            WindowUtility.AutoPlacementDock.ShowSettings();
         }
     }
 }

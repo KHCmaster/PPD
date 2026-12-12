@@ -33,7 +33,7 @@ namespace PPDEditor.Forms
         const string scriptdockxmlname = "scriptdockforminfo.xml";
 
         /// <summary>
-        /// 配置のファイルでのドックのウィンドウの名前です（以前のクラスの名前。配置のファイルとの互換のため）。
+        /// 配置のファイルでのドックのウィンドウの名前です（以前からあるものは以前のクラスの名前。配置のファイルとの互換のため）。
         /// </summary>
         static readonly Dictionary<DockKind, string> contentIds = new()
         {
@@ -52,6 +52,7 @@ namespace PPDEditor.Forms
             [DockKind.ResourceManager] = "PPDEditor.ResourceManager",
             [DockKind.ScriptManager] = "PPDEditor.ScriptManager",
             [DockKind.StatsManager] = "PPDEditor.StatsManager",
+            [DockKind.AutoPlacement] = "PPDEditor.AutoPlacement",
             [DockKind.Help] = "PPDEditor.HelpForm",
         };
 
@@ -122,6 +123,7 @@ namespace PPDEditor.Forms
             var rm = CreateDock(DockKind.ResourceManager, "ResourceManager", () => new ResourceManager());
             var scm = CreateDock(DockKind.ScriptManager, "ScriptManager", () => new ScriptManager());
             var stm = CreateDock(DockKind.StatsManager, "StatsManager", () => new StatsManager());
+            var apd = CreateDock(DockKind.AutoPlacement, "AutoPlacement", () => new AutoPlacementDock());
 
             WindowUtility.MainForm = this;
             WindowUtility.Editor = ViewModel;
@@ -142,6 +144,7 @@ namespace PPDEditor.Forms
             WindowUtility.ResourceManager = rm;
             WindowUtility.ScriptManager = scm;
             WindowUtility.StatsManager = stm;
+            WindowUtility.AutoPlacementDock = apd;
 
             em.SetEvent();
             sm.SetEvent();
@@ -246,6 +249,7 @@ namespace PPDEditor.Forms
             WindowUtility.BPMMeasure.SetSkin();
             WindowUtility.TimeLineForm.SetSkin();
             WindowUtility.GeometryCreator.SetSkin();
+            WindowUtility.AutoPlacementDock.SetSkin();
         }
 
         /// <summary>
@@ -564,6 +568,7 @@ namespace PPDEditor.Forms
                 ModPublishViewModel vm => new ModPublishWindow(vm),
                 ImportEventViewModel vm => new ImportEventWindow(vm),
                 EditTimeLineRowViewModel vm => new EditTimeLineRowWindow(vm),
+                ProgressViewModel vm => new ProgressWindow(vm),
                 NewProjectWindowViewModel vm => new NewProjectWindow { DataContext = vm },
                 _ => throw new ArgumentException("Unknown dialog view model: " + viewModel?.GetType(), nameof(viewModel)),
             };

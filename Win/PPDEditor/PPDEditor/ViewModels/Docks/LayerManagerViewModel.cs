@@ -275,6 +275,23 @@ namespace PPDEditor.ViewModels.Docks
             OnChanged();
         }
 
+        /// <summary>
+        /// <paramref name="source"/> のすぐ上に、BPM などの設定が同じ空のレイヤーを作って選びます。
+        /// </summary>
+        /// <returns>作ったレイヤー。</returns>
+        public LayerViewModel InsertLayerAbove(LayerViewModel source, string name)
+        {
+            var sheet = source.PPDData;
+            var layer = CreateLayer(name, sheet.BPM, sheet.BPMStart, sheet.DisplayWidth, sheet.DisplayMode, sheet.BeatType);
+            layer.BPM = source.BPM;
+            layers.Insert(layers.IndexOf(source) + 1, layer);
+            Relocate();
+            Select(layer);
+            host.RefreshTimeline();
+            OnChanged();
+            return layer;
+        }
+
         // 選んだレイヤーの BPM などが変わったら、タイムラインとメインのウィンドウに反映する
         private void ApplySelectedSettings()
         {

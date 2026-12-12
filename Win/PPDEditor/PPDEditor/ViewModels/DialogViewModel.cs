@@ -81,6 +81,15 @@ namespace PPDEditor.ViewModels
         }
 
         /// <summary>
+        /// OK のボタンを使わずに閉じます（処理が終わったら閉じるダイアログ）。
+        /// </summary>
+        /// <param name="result">OK で閉じたことにするかどうか。</param>
+        protected void Close(bool result)
+        {
+            CloseRequested?.Invoke(result);
+        }
+
+        /// <summary>
         /// メッセージを表示します。
         /// </summary>
         protected void ShowMessage(string text)

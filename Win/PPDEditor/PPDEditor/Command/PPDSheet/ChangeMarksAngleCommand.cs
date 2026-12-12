@@ -5,6 +5,7 @@
         readonly Mark[] marks;
         readonly float[] previousAngles;
         float angle;
+        readonly AutoPlacementFlag.Removal flags = new();
         public ChangeMarksAngleCommand(Mark[] marks, float angle)
         {
             this.marks = marks;
@@ -35,6 +36,7 @@
             for (int i = 0; i < marks.Length; i++)
             {
                 marks[i].Rotation = angle;
+                flags.Remove(marks[i]);
             }
         }
 
@@ -44,6 +46,7 @@
             {
                 marks[i].Rotation = previousAngles[i];
             }
+            flags.Restore();
         }
 
         public override CommandType CommandType

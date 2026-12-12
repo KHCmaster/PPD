@@ -1,0 +1,66 @@
+<forms:DockView x:Class="PPDEditor.AutoPlacementDock"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                xmlns:forms="clr-namespace:PPDEditor.Forms"
+                xmlns:vm="clr-namespace:PPDEditor.ViewModels.Docks"
+                mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:AutoPlacementViewModel}">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <!-- 文字の色はスキンに合わせる（SetSkin で Foreground を変え、TextBlock が受け継ぐ） -->
+        <StackPanel x:Name="contentPanel" Margin="10">
+            <TextBlock Text="{Binding Texts[APDescription]}" TextWrapping="Wrap" />
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="70" />
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" MinHeight="26" />
+                    <RowDefinition Height="Auto" MinHeight="26" />
+                    <RowDefinition Height="Auto" MinHeight="26" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="{Binding Texts[APDifficulty]}" VerticalAlignment="Center" />
+                <TextBox AutomationProperties.AutomationId="AutoPlacementDifficulty" Grid.Column="1" Text="{Binding Difficulty, UpdateSourceTrigger=PropertyChanged}" Height="20" VerticalContentAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Texts[APDifficultyHint]}" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Text="{Binding Texts[APSeed]}" VerticalAlignment="Center" />
+                <!-- 置くたびに変えるときは、使ったシードを出すだけにする -->
+                <TextBox AutomationProperties.AutomationId="AutoPlacementSeed" Grid.Row="1" Grid.Column="1" Text="{Binding Seed, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding NewSeedEachTime}"
+                         ToolTip="{Binding Texts[APSeedHint]}" Height="20" VerticalContentAlignment="Center" />
+                <CheckBox AutomationProperties.AutomationId="AutoPlacementNewSeed" Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" IsChecked="{Binding NewSeedEachTime}">
+                    <TextBlock Text="{Binding Texts[APNewSeedEachTime]}" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Grid.Row="2" Text="{Binding Texts[APTemperature]}" VerticalAlignment="Center" />
+                <TextBox AutomationProperties.AutomationId="AutoPlacementTemperature" Grid.Row="2" Grid.Column="1" Text="{Binding Temperature, UpdateSourceTrigger=PropertyChanged}" Height="20" VerticalContentAlignment="Center" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Texts[APTemperatureHint]}" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+            <CheckBox Margin="0,10,0,0" IsChecked="{Binding HoldRules}">
+                <TextBlock Text="{Binding Texts[APHoldRules]}" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Margin="0,6,0,0" IsChecked="{Binding UseInputHolds}">
+                <TextBlock Text="{Binding Texts[APUseInputHolds]}" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Margin="0,6,0,0" IsChecked="{Binding KeepGroups}">
+                <TextBlock Text="{Binding Texts[APKeepGroups]}" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox AutomationProperties.AutomationId="AutoPlacementEvenSpacing" Margin="0,6,0,0" IsChecked="{Binding EvenSpacing}" ToolTip="{Binding Texts[APEvenSpacingHint]}">
+                <TextBlock Text="{Binding Texts[APEvenSpacing]}" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox AutomationProperties.AutomationId="AutoPlacementSmoothAngles" Margin="0,6,0,0" IsChecked="{Binding SmoothAngles}" ToolTip="{Binding Texts[APSmoothAnglesHint]}">
+                <TextBlock Text="{Binding Texts[APSmoothAngles]}" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox AutomationProperties.AutomationId="AutoPlacementHideSourceLayer" Margin="0,6,0,0" IsChecked="{Binding HideSourceLayer}">
+                <TextBlock Text="{Binding Texts[APHideSourceLayer]}" TextWrapping="Wrap" />
+            </CheckBox>
+            <WrapPanel Margin="0,12,0,0">
+                <Button AutomationProperties.AutomationId="AutoPlacementReplaceSelection" Content="{Binding Texts[APReplaceSelection]}" ToolTip="{Binding Texts[APReplaceSelectionHint]}"
+                        MinWidth="75" Height="23" Padding="8,0" Margin="0,0,8,4" Command="{Binding ReplaceSelectionCommand}" />
+                <Button AutomationProperties.AutomationId="AutoPlacementNewLayer" Content="{Binding Texts[APNewLayer]}" ToolTip="{Binding Texts[APNewLayerHint]}"
+                        MinWidth="75" Height="23" Padding="8,0" Margin="0,0,8,4" Command="{Binding PlaceOnNewLayerCommand}" />
+            </WrapPanel>
+            <TextBlock AutomationProperties.AutomationId="AutoPlacementStatus" Margin="0,6,0,0" Text="{Binding Status}" TextWrapping="Wrap" />
+            <TextBlock Margin="0,10,0,0" Text="{Binding ModelNote}" Foreground="Gray" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</forms:DockView>
