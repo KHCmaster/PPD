@@ -101,7 +101,7 @@ namespace PPDEditor
 
         bool ITimeLineOperations.Confirm(string text, string caption)
         {
-            return MessageBox.Show(Window.GetWindow(this), text, caption, MessageBoxButton.OKCancel) == MessageBoxResult.OK;
+            return Automation.EditorInteraction.Confirm(this, text, caption);
         }
 
         DateTime ITimeLineOperations.PresetsLoadTime

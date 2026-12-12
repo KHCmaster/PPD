@@ -30,6 +30,7 @@
             <ListBoxItem Content="{Binding Texts[General]}" />
             <ListBoxItem AutomationProperties.AutomationId="ShortcutKeyPageItem" Content="{Binding Texts[ShortcutKey]}" />
             <ListBoxItem Content="{Binding Texts[EnvironmentVariable]}" />
+            <ListBoxItem AutomationProperties.AutomationId="McpPageItem" Content="MCP" />
         </ListBox>
         <DockPanel Grid.Column="1">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,12">
@@ -179,6 +180,36 @@
                         </StackPanel>
                     </GroupBox>
                 </StackPanel>
+                <!-- MCP -->
+                <DockPanel Margin="19,17,12,0">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PageIndex}" Value="3">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <StackPanel DockPanel.Dock="Top">
+                        <CheckBox AutomationProperties.AutomationId="McpEnableCheckBox" IsChecked="{Binding EnableMcpServer}">
+                            <TextBlock Text="{Binding Texts[McpEnableServer]}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding McpConfirmConnections}" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding Texts[McpConfirmSetting]}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox AutomationProperties.AutomationId="McpConfirmFileAccessCheckBox" IsChecked="{Binding McpConfirmFileAccess}" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding Texts[McpConfirmFileAccessSetting]}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding McpLog}" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding Texts[McpLogSetting]}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Text="{Binding Texts[McpAllowedFoldersSetting]}" TextWrapping="Wrap" Margin="0,12,0,3" />
+                    </StackPanel>
+                    <TextBox AutomationProperties.AutomationId="McpAllowedFoldersBox" Text="{Binding McpAllowedFolders, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+                </DockPanel>
             </Grid>
         </DockPanel>
     </Grid>

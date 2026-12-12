@@ -125,6 +125,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowScriptEnginePPDEditor",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PPDEditorCommon", "PPDEditorCommon\PPDEditorCommon.csproj", "{78C79BE9-C5F1-4F7F-A522-B390778983D5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PPDEditorMcp", "PPDEditor\PPDEditorMcp\PPDEditorMcp.csproj", "{C7791F7C-1E37-432B-B9A6-5E3EDEF1EF8E}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PPDConfiguration", "PPDConfiguration\PPDConfiguration.csproj", "{412E43FD-DA7A-4B7A-85F8-61A2501FCAF6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowScriptEngineBasicExtension", "FlowScriptEngineBasicExtension\FlowScriptEngineBasicExtension.csproj", "{F7005FCD-2A2B-4BE4-BB5D-903FA2D05CFB}"
@@ -337,6 +339,10 @@ Global
 		{78C79BE9-C5F1-4F7F-A522-B390778983D5}.Debug|x64.Build.0 = Debug|x64
 		{78C79BE9-C5F1-4F7F-A522-B390778983D5}.Release|x64.ActiveCfg = Release|x64
 		{78C79BE9-C5F1-4F7F-A522-B390778983D5}.Release|x64.Build.0 = Release|x64
+		{C7791F7C-1E37-432B-B9A6-5E3EDEF1EF8E}.Debug|x64.ActiveCfg = Debug|x64
+		{C7791F7C-1E37-432B-B9A6-5E3EDEF1EF8E}.Debug|x64.Build.0 = Debug|x64
+		{C7791F7C-1E37-432B-B9A6-5E3EDEF1EF8E}.Release|x64.ActiveCfg = Release|x64
+		{C7791F7C-1E37-432B-B9A6-5E3EDEF1EF8E}.Release|x64.Build.0 = Release|x64
 		{412E43FD-DA7A-4B7A-85F8-61A2501FCAF6}.Debug|x64.ActiveCfg = Debug|x64
 		{412E43FD-DA7A-4B7A-85F8-61A2501FCAF6}.Debug|x64.Build.0 = Debug|x64
 		{412E43FD-DA7A-4B7A-85F8-61A2501FCAF6}.Release|x64.ActiveCfg = Release|x64

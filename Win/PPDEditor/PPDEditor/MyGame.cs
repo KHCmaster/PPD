@@ -217,6 +217,33 @@ namespace PPDEditor
             mg.Draw();
         }
 
+        // 描き終わったフレームを待っている処理（MCP のスクリーンショットなど）
+        readonly List<Action<PPDDevice>> frameWaiters = [];
+
+        /// <summary>
+        /// 次のフレームを描き終わったとき（表示の前）に、デバイスを渡して呼びます。UI のスレッドで呼びます。
+        /// </summary>
+        /// <param name="action">バックバッファーを読むなどの処理。</param>
+        public void OnNextFrameDrawn(Action<PPDDevice> action)
+        {
+            frameWaiters.Add(action);
+        }
+
+        protected override void OnFrameDrawn()
+        {
+            base.OnFrameDrawn();
+            if (frameWaiters.Count == 0)
+            {
+                return;
+            }
+            var waiters = frameWaiters.ToArray();
+            frameWaiters.Clear();
+            foreach (var waiter in waiters)
+            {
+                waiter(device);
+            }
+        }
+
         public bool InitializeMovie(string fileName)
         {
             try
@@ -226,7 +253,7 @@ namespace PPDEditor
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message);
+                Automation.EditorInteraction.ShowMessage(null, ex.Message);
                 return false;
             }
             return true;

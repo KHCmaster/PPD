@@ -39,6 +39,24 @@ namespace PPDEditor.ViewModels.Dialogs
         public partial bool EnableToChangeMarkTypeAndTime { get; set; }
 
         [ObservableProperty]
+        public partial bool EnableMcpServer { get; set; } = PPDStaticSetting.EnableMcpServer;
+
+        [ObservableProperty]
+        public partial bool McpConfirmConnections { get; set; } = PPDStaticSetting.McpConfirmConnections;
+
+        [ObservableProperty]
+        public partial bool McpConfirmFileAccess { get; set; } = PPDStaticSetting.McpConfirmFileAccess;
+
+        /// <summary>
+        /// MCP が確かめずに読み書きできるフォルダー（1 行に 1 つ）です。
+        /// </summary>
+        [ObservableProperty]
+        public partial string McpAllowedFolders { get; set; } = string.Join(Environment.NewLine, PPDStaticSetting.McpAllowedFolders);
+
+        [ObservableProperty]
+        public partial bool McpLog { get; set; } = PPDStaticSetting.McpLog;
+
+        [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(RemoveCommandCommand), nameof(DeleteShortcutCommand))]
         public partial ShortcutRow SelectedRow { get; set; }
 
@@ -130,6 +148,11 @@ namespace PPDEditor.ViewModels.Dialogs
             PPDStaticSetting.HideToggleArrow = !ShowToggleArrow;
             PPDStaticSetting.HideToggleRectangle = !ShowToggleRectangle;
             PPDStaticSetting.EnableToChangeMarkTypeAndTime = EnableToChangeMarkTypeAndTime;
+            PPDStaticSetting.EnableMcpServer = EnableMcpServer;
+            PPDStaticSetting.McpConfirmConnections = McpConfirmConnections;
+            PPDStaticSetting.McpConfirmFileAccess = McpConfirmFileAccess;
+            PPDStaticSetting.McpAllowedFolders = PPDStaticSetting.ParseFolders(McpAllowedFolders);
+            PPDStaticSetting.McpLog = McpLog;
             PPDStaticSetting.Moves = [.. Moves.Select(v => (int)v)];
             PPDStaticSetting.Angles = [.. Angles.Select(v => (int)v)];
 

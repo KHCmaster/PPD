@@ -31,10 +31,20 @@ namespace FlowScriptEnginePPDEditor.FlowSourceObjects.Dialog
         public override void In(FlowScriptEngine.FlowEventArgs e)
         {
             SetValue(nameof(Setting));
-            var window = new SettingWindow();
             Setting.Initialize();
-            window.DataContext = Setting;
-            Result = window.ShowDialog() == true ? DialogResult.OK : DialogResult.Cancel;
+            var interaction = ScriptInteractionHelper.GetInteraction(this);
+            if (interaction != null)
+            {
+                Result = interaction.ShowSettingDialog(Setting.Title) ? DialogResult.OK : DialogResult.Cancel;
+            }
+            else
+            {
+                var window = new SettingWindow
+                {
+                    DataContext = Setting
+                };
+                Result = window.ShowDialog() == true ? DialogResult.OK : DialogResult.Cancel;
+            }
             OnSuccess();
         }
     }

@@ -14,7 +14,7 @@ namespace PPDEditor.Models
     public static class EditorSettingsStore
     {
         public const string IniFileName = "PPDEditor.ini";
-        const string shortcutFileName = "PPDEditor_keybind.ini";
+        internal const string ShortcutFileName = "PPDEditor_keybind.ini";
         const string projectcache = "projectcache.dat";
 
         /// <summary>
@@ -25,7 +25,7 @@ namespace PPDEditor.Models
             manager.ClearShortcut();
             try
             {
-                var path = Path.Combine(Utility.AppDir, shortcutFileName);
+                var path = Path.Combine(Utility.AppDir, ShortcutFileName);
                 if (File.Exists(path))
                 {
                     foreach (string line in File.ReadAllLines(path))
@@ -72,7 +72,7 @@ namespace PPDEditor.Models
 
         public static void SaveShortcuts(ShortcutManager manager)
         {
-            using StreamWriter writer = new(Path.Combine(Utility.AppDir, shortcutFileName));
+            using StreamWriter writer = new(Path.Combine(Utility.AppDir, ShortcutFileName));
             foreach (ShortcutInfo info in manager.Shortcuts)
             {
                 writer.WriteLine(info.Serialize());
@@ -130,6 +130,11 @@ namespace PPDEditor.Models
                 setting.ReplaceOrAdd(String.Format("Move{0}", i), PPDStaticSetting.Moves[i]);
                 setting.ReplaceOrAdd(String.Format("Angle{0}", i), PPDStaticSetting.Angles[i]);
             }
+            setting.ReplaceOrAdd("EnableMcpServer", PPDStaticSetting.EnableMcpServer);
+            setting.ReplaceOrAdd("McpConfirmConnections", PPDStaticSetting.McpConfirmConnections);
+            setting.ReplaceOrAdd("McpConfirmFileAccess", PPDStaticSetting.McpConfirmFileAccess);
+            setting.ReplaceOrAdd("McpAllowedFolders", string.Join("|", PPDStaticSetting.McpAllowedFolders));
+            setting.ReplaceOrAdd("McpLog", PPDStaticSetting.McpLog);
             using SettingWriter sw = new(path, false);
             foreach (KeyValuePair<string, string> kvp in setting.Dictionary)
             {

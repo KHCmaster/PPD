@@ -15,6 +15,7 @@ namespace PPDEditor.FlowScript
         private volatile bool killed;
         private readonly DebugController debugController;
         private readonly TcpDebugControllerClient controllerClient;
+        private readonly List<ScriptError> errors = [];
 
         public string ScriptFilePath
         {
@@ -138,6 +139,39 @@ namespace PPDEditor.FlowScript
         {
             HasError = true;
             ErrorText += e.ToString();
+            // どのノードで起きたかを残す（ErrorText は例外の全文で、ノードが分からない）
+            var source = (e as FlowExecutionException)?.SourceObject;
+            var inner = e;
+            while (inner.InnerException != null && inner is FlowExecutionException or System.Reflection.TargetInvocationException)
+            {
+                inner = inner.InnerException;
+            }
+            lock (errors)
+            {
+                errors.Add(new ScriptError(source?.Id, source?.Name, inner.GetType().Name + ": " + inner.Message));
+            }
+        }
+
+        /// <summary>
+        /// 実行中に起きたエラーです（ノードの ID と名前、例外の種類とメッセージ）。
+        /// </summary>
+        public IReadOnlyList<ScriptError> Errors
+        {
+            get
+            {
+                lock (errors)
+                {
+                    return [.. errors];
+                }
+            }
         }
     }
+
+    /// <summary>
+    /// スクリプトのエラーです。
+    /// </summary>
+    /// <param name="NodeId">エラーが起きたノードの ID（分からないときは null）。</param>
+    /// <param name="NodeName">ノードの名前（Repeat.Foreach など）。</param>
+    /// <param name="Message">例外の種類とメッセージ。</param>
+    internal sealed record ScriptError(int? NodeId, string NodeName, string Message);
 }

@@ -107,7 +107,7 @@ namespace UITests.PPDEditor
         /// <summary>
         /// 無音の WAV（16 ビット、モノラル、22050 Hz）を書きます。
         /// </summary>
-        static void WriteSilentWave(string path, int seconds)
+        internal static void WriteSilentWave(string path, int seconds)
         {
             const int sampleRate = 22050;
             var dataLength = sampleRate * 2 * seconds;

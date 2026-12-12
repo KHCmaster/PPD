@@ -175,6 +175,22 @@ namespace PPDEditor.ViewModels.Docks
             controller.PreprocessPoint += SnapToGrid;
         }
 
+        /// <summary>
+        /// 曲線を編集する処理です（自動化から使う。描画のコントロールがまだないときは null）。
+        /// </summary>
+        internal BezierController Controller
+        {
+            get { return controller; }
+        }
+
+        /// <summary>
+        /// 描き直します（自動化から曲線やグリッドを変えたとき）。
+        /// </summary>
+        internal void Redraw()
+        {
+            host.Redraw();
+        }
+
         partial void OnDrawPosChanged(bool value) => host.Redraw();
 
         partial void OnDrawAngleChanged(bool value) => host.Redraw();

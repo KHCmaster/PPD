@@ -51,7 +51,7 @@ namespace PPDEditor
 
         void IPosAndAngleHost.ShowMessage(string text)
         {
-            MessageBox.Show(Window.GetWindow(this), text);
+            Automation.EditorInteraction.ShowMessage(this, text);
         }
 
         (string FileName, bool WithAngle)? IPosAndAngleHost.AskSaveName(string caption)

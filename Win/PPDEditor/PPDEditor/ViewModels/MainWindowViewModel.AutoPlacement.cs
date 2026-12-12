@@ -42,33 +42,22 @@ namespace PPDEditor.ViewModels
             {
                 return;
             }
-            var sheet = source.PPDData;
-            var marks = !inSelection ? sheet.GetSortedData() : sheet.HasAreaSelection ? sheet.GetAreaData() : [];
-            if (marks.Length == 0)
+            // 準備（UI のスレッド）、実行（バックグラウンド）、反映（UI のスレッド）の 3 つに分けてある（MCP の自動配置も同じものを使う）
+            var plan = PrepareAutoPlacement(source, inSelection, out var error, out var invalidSettings);
+            if (plan == null)
             {
-                view.ShowMessage(Texts[inSelection ? "APNoMarksInSelection" : "APNoMarks"]);
-                return;
-            }
-            var dock = AutoPlacementDock;
-            var settings = dock.ViewModel.CreateSettings(sheet.BPM, out var error);
-            if (settings == null)
-            {
-                dock.ShowSettings();
+                if (invalidSettings)
+                {
+                    AutoPlacementDock.ShowSettings();
+                }
                 view.ShowMessage(error);
                 return;
             }
 
-            var input = AutoPlacement.CreateInput(sheet, marks);
-            // 選択範囲に置くときは、前後のマークに続くように決める
-            var context = inSelection ? AutoPlacement.SelectContext(sheet.GetSortedData(), input) : [];
-            var request = AutoPlacement.CreateRequest(input.Timings, settings, Events.ChangeData.Select(pair => (pair.Key, pair.Value.SlideScale)),
-                context.Select(AutoPlacement.ToContext));
-            var options = AutoPlacement.CreateOptions(settings);
-            var modelFile = PlacementModelFile.Default;
             List<NoteOutput> notes = null;
             using var progress = new ProgressViewModel(Texts["AutoPlacement"], async (report, cancellationToken) =>
             {
-                notes = await AutoPlacement.RunAsync(modelFile, request, options, report, cancellationToken);
+                notes = await RunAutoPlacementAsync(plan, report, cancellationToken);
             });
             view.ShowDialog(progress);
             if (progress.IsCanceled)
@@ -80,33 +69,7 @@ namespace PPDEditor.ViewModels
                 view.ShowMessage(String.Format(Texts["APFailed"], progress.Error.Message));
                 return;
             }
-
-            List<Mark> placed;
-            string status;
-            if (inSelection)
-            {
-                placed = AutoPlacement.AddNotes(sheet, notes, request, input.Timings, input.Replaced, modelFile.Version);
-                // 範囲は選んだままなので、プロパティには置き換えた後の範囲のマークを出す（消したマークを出したままにしない）
-                SetMarksInfo(sheet.GetAreaData());
-                status = String.Format(Texts["APReplaced"], input.Replaced.Length, placed.Count);
-            }
-            else
-            {
-                var layer = Layers.ViewModel.InsertLayerAbove(source, String.Format(Texts["APLayerName"], settings.Difficulty, settings.Seed));
-                placed = AutoPlacement.AddNotes(layer.PPDData, notes, request, input.Timings, version: modelFile.Version);
-                if (settings.HideSourceLayer)
-                {
-                    source.DisplayVisible = false;
-                }
-                status = String.Format(Texts["APDone"], layer.DisplayName, placed.Count);
-            }
-            if (placed.Count < notes.Count)
-            {
-                status += Environment.NewLine + String.Format(Texts["APSkipped"], notes.Count - placed.Count);
-            }
-            WindowUtility.Seekmain.DrawAndRefresh();
-            // 結果はドックに出す（置くたびにメッセージを閉じなくてよいように）
-            dock.ViewModel.Status = status;
+            ApplyAutoPlacement(plan, notes, null);
         }
     }
 }

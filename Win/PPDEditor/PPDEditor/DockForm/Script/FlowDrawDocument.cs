@@ -119,9 +119,9 @@ namespace PPDEditor.DockForm.Script
             }
             if (IsContentChanged)
             {
-                var result = MessageBox.Show(Window.GetWindow(FlowDrawPanel), Utility.Language["AskSave"], Utility.Language["Confirm"], MessageBoxButton.YesNoCancel);
-                e.Cancel = result == MessageBoxResult.Cancel;
-                if (result == MessageBoxResult.Yes)
+                var result = Automation.EditorInteraction.AskSave(FlowDrawPanel, Utility.Language["AskSave"], Utility.Language["Confirm"]);
+                e.Cancel = result == null;
+                if (result == true)
                 {
                     Save();
                 }

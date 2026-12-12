@@ -199,9 +199,10 @@ namespace PPDEditor
             {
                 return;
             }
-            if (dragging)
+            // ドラッグ中にレイヤーが入れ替わると、行の DataContext は外れた項目（DisconnectedItem）になる
+            if (dragging && ld.DataContext is LayerViewModel layer)
             {
-                ViewModel.MoveLayer((LayerViewModel)ld.DataContext, GetDropRow(e.GetPosition(layersPanel), ld.ActualHeight));
+                ViewModel.MoveLayer(layer, GetDropRow(e.GetPosition(layersPanel), ld.ActualHeight));
             }
             ld.ReleaseMouseCapture();
         }
@@ -230,7 +231,7 @@ namespace PPDEditor
 
         bool ILayerHost.Confirm(string text, string caption)
         {
-            return MessageBox.Show(Window.GetWindow(this), text, caption, MessageBoxButton.OKCancel) == MessageBoxResult.OK;
+            return Automation.EditorInteraction.Confirm(this, text, caption);
         }
 
         string ILayerHost.AskNewLayerName(string defaultName)

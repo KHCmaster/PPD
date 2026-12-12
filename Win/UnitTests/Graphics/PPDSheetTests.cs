@@ -613,27 +613,104 @@ namespace UnitTests.Graphics
         }
 
         [Fact]
-        public void MoveMarkInSame_AvoidsTakenTimeAndMovesHoldEnd()
+        public void MoveMarkInSame_DoesNotMoveOntoTakenTimeAndMovesHoldEnd()
         {
             var sheet = Sheet();
             var first = sheet.AddMark(1, (int)ButtonType.Circle, false);
             sheet.AddMark(2, (int)ButtonType.Circle, false);
             var hold = (ExMark)sheet.AddExMark(3, 4, (int)ButtonType.Circle, false);
+            var changed = 0;
+            sheet.CommandChanged += (s, e) => changed++;
 
-            // 同じ時間にマークがあれば、少し前にずらす
-            sheet.MoveMarkInSame(first, 2);
-            Assert.Equal(2 - 0.0001f, first.Time, 5);
-            Assert.Equal(3, sheet.Data[(int)ButtonType.Circle].Count);
+            // 同じ時間にマークがあれば動かさない（以前は 0.0001 秒前にずらして置いた）
+            Assert.False(sheet.MoveMarkInSame(first, 2));
+            Assert.Equal(1f, first.Time);
+            // 今と同じ時間なら、何もしない（以前は自分とぶつかって、ずれた）
+            Assert.True(sheet.MoveMarkInSame(first, 1));
+            Assert.Equal(1f, first.Time);
+            Assert.Equal(0, changed);
 
             // 長押しは終わりも一緒に動く
-            sheet.MoveMarkInSame(hold, 5);
+            Assert.True(sheet.MoveMarkInSame(hold, 5));
             Assert.Equal((5f, 6f), (hold.Time, hold.EndTime));
+            Assert.True(sheet.MoveMarkInSame(first, 1.5f));
 
             sheet.Undo();
-            Assert.Equal((3f, 4f), (hold.Time, hold.EndTime));
-            sheet.Undo();
             Assert.Equal(1f, first.Time);
+            sheet.Undo();
+            Assert.Equal((3f, 4f), (hold.Time, hold.EndTime));
             Assert.Equal([1f, 2f, 3f], Times(sheet, ButtonType.Circle));
+        }
+
+        [Fact]
+        public void ForceToNearBar_KeepsMarksThatWouldCollide()
+        {
+            var sheet = Sheet();
+            var a = sheet.AddMark(0.9f, (int)ButtonType.Circle, false);
+            var b = sheet.AddMark(1.2f, (int)ButtonType.Circle, false);
+            var c = sheet.AddMark(2, (int)ButtonType.Circle, false);
+            var d = sheet.AddMark(3.1f, (int)ButtonType.Circle, false);
+            var e = sheet.AddMark(4, (int)ButtonType.Circle, false);
+            var f = sheet.AddMark(5, (int)ButtonType.Circle, false);
+
+            var moved = sheet.ForceToNearBar(new Dictionary<Mark, float[]>
+            {
+                // a と b が同じ 1 秒に寄るときは、近い a だけを動かす（以前は片方が譜面から消えた）
+                [a] = [1],
+                [b] = [1],
+                // 動かさないマーク（c）の時間には動かさない
+                [d] = [2],
+                // 入れ替え（動かす先が、まだ動かしていないマークの時間）
+                [e] = [5],
+                [f] = [4],
+            });
+
+            Assert.Equal(3, moved);
+            Assert.Equal([1f, 1.2f, 2f, 3.1f, 4f, 5f], Times(sheet, ButtonType.Circle));
+            Assert.Equal((1f, 1.2f, 2f, 3.1f, 5f, 4f), (a.Time, b.Time, c.Time, d.Time, e.Time, f.Time));
+            Assert.Same(e, sheet.Data[(int)ButtonType.Circle][5]);
+            Assert.Same(f, sheet.Data[(int)ButtonType.Circle][4]);
+
+            sheet.Undo();
+            Assert.Equal((0.9f, 1.2f, 4f, 5f), (a.Time, b.Time, e.Time, f.Time));
+            Assert.Same(e, sheet.Data[(int)ButtonType.Circle][4]);
+            Assert.Equal(6, sheet.Data[(int)ButtonType.Circle].Count);
+            sheet.Redo();
+            Assert.Same(a, sheet.Data[(int)ButtonType.Circle][1]);
+            Assert.Same(f, sheet.Data[(int)ButtonType.Circle][4]);
+
+            // 動かせるマークがないときは、元に戻す操作を増やさない
+            Assert.Equal(0, sheet.ForceToNearBar(new Dictionary<Mark, float[]> { [b] = [2] }));
+            sheet.Undo();
+            Assert.Equal(0.9f, a.Time);
+        }
+
+        [Fact]
+        public void FlowScriptTimeChanges_MoveAllMarksEvenWhenTargetsAreTakenUntilTheEnd()
+        {
+            var sheet = Sheet();
+            sheet.AddMark(1, (int)ButtonType.Circle, false);
+            sheet.AddMark(2, (int)ButtonType.Circle, false);
+            sheet.AddExMark(3, 3.5f, (int)ButtonType.Circle, false);
+            sheet.AddMark(5, (int)ButtonType.Circle, false);
+            sheet.AddMark(10, (int)ButtonType.Circle, false);
+            var layer = new global::PPDEditor.FlowScript.Layer(sheet, new IDProvider(lastID), true);
+
+            // 前から順に 1 秒後ろにずらす（動かす先には、まだ動かしていないマークがある）
+            foreach (var mark in layer.Marks.Where(m => m.Time < 4).ToArray())
+            {
+                layer.ChangeMarkPropertyManager.ChangeMarkTime(mark, mark.Time + 1);
+            }
+            // 最後まで空かない時間（動かさない 10 秒のマーク）には動かさない
+            layer.ChangeMarkPropertyManager.ChangeMarkTime(layer.Marks[3], 10);
+            layer.Execute();
+
+            Assert.Equal([2f, 3f, 4f, 5f, 10f], Times(sheet, ButtonType.Circle));
+            Assert.Equal(4.5f, ((ExMark)sheet.Data[(int)ButtonType.Circle][4]).EndTime);
+            // 1 回で元に戻る
+            sheet.Undo();
+            Assert.Equal([1f, 2f, 3f, 5f, 10f], Times(sheet, ButtonType.Circle));
+            Assert.Equal(3.5f, ((ExMark)sheet.Data[(int)ButtonType.Circle][3]).EndTime);
         }
 
         [Fact]
@@ -751,6 +828,91 @@ namespace UnitTests.Graphics
             Assert.All([mark, other], m => Assert.NotEqual(0u, m.ID));
             sheet.AssignID(mark);
             Assert.Equal(lastID, mark.ID);
+        }
+
+        [Fact]
+        public void ChangeParameter_UndoRestoresPreviousValue()
+        {
+            var sheet = Sheet();
+            var mark = sheet.AddMark(1, (int)ButtonType.Circle);
+            sheet.ChangeParameter(mark, "key", "old");
+            sheet.ChangeParameter(mark, "key", "new");
+            Assert.Equal("new", mark["key"]);
+
+            // 以前は、元に戻しても新しい値のままだった
+            sheet.Undo();
+            Assert.Equal("old", mark["key"]);
+            sheet.Redo();
+            Assert.Equal("new", mark["key"]);
+            sheet.Undo();
+            sheet.Undo();
+            Assert.Null(mark["key"]);
+        }
+
+        [Fact]
+        public void Group_NestedOperationsAndRollback()
+        {
+            var sheet = Sheet();
+            var changed = 0;
+            sheet.CommandChanged += (s, e) => changed++;
+            var first = sheet.AddMark(1, 100, 100, 0, (int)ButtonType.Circle, 0, selectMark: false);
+            var second = sheet.AddMark(2, 300, 100, 0, (int)ButtonType.Circle, 0, selectMark: false);
+            changed = 0;
+
+            // 中でグループを使う操作（範囲の補間、ID の割り当て）を、外側のグループの中で行う
+            sheet.StartGroupCommand("MCP: test");
+            sheet.AddMark(1.5f, (int)ButtonType.Circle, selectMark: false);
+            Select(sheet, 0, ButtonType.Circle, 3, ButtonType.Circle);
+            sheet.InterpolatePosition();
+            sheet.AssignID();
+            Assert.True(sheet.IsGrouping);
+            Assert.Equal(0, changed);
+            var group = sheet.EndGroupCommandAndGet();
+            Assert.NotNull(group);
+            Assert.False(sheet.IsGrouping);
+            Assert.Equal(1, changed);
+            Assert.Equal(3, sheet.UndoCount);
+            Assert.Equal(new Vector2(200, 100), sheet.Data[(int)ButtonType.Circle][1.5f].Position);
+
+            // 1 回で、グループの中のすべてが戻る
+            sheet.Undo();
+            Assert.Equal([1f, 2f], Times(sheet, ButtonType.Circle));
+            Assert.Equal((0u, 0u), (first.ID, second.ID));
+
+            // 取り消したグループは、履歴に残らない
+            sheet.StartGroupCommand("MCP: rollback");
+            sheet.MoveMark(first, new Vector2(10, 20));
+            sheet.MoveMark(first, new Vector2(30, 40));
+            sheet.DeleteMark(second);
+            sheet.RollbackGroupCommand();
+            Assert.False(sheet.IsGrouping);
+            Assert.Equal(new Vector2(100, 100), first.Position);
+            Assert.Equal([1f, 2f], Times(sheet, ButtonType.Circle));
+            Assert.Equal(2, sheet.UndoCount);
+            Assert.True(sheet.CanRedo);
+        }
+
+        [Fact]
+        public void Group_MergedMovesStayInsideTheGroup()
+        {
+            var sheet = Sheet();
+            var mark = sheet.AddMark(1, 100, 100, 0, (int)ButtonType.Circle, 0);
+            // グループの前の移動（矢印キーの移動は、同じマークなら 1 つにまとめる）
+            Assert.True(sheet.MoveMark(5, PPDSheet.Direction.Right));
+            Assert.Equal(2, sheet.UndoCount);
+
+            sheet.StartGroupCommand();
+            Assert.True(sheet.MoveMark(5, PPDSheet.Direction.Right));
+            Assert.True(sheet.MoveMark(5, PPDSheet.Direction.Right));
+            sheet.EndGroupCommand();
+            Assert.Equal(new Vector2(115, 100), mark.Position);
+            Assert.Equal(3, sheet.UndoCount);
+
+            // グループの前の移動を書き換えていないので、1 回ずつ戻る
+            sheet.Undo();
+            Assert.Equal(new Vector2(105, 100), mark.Position);
+            sheet.Undo();
+            Assert.Equal(new Vector2(100, 100), mark.Position);
         }
 
         sealed class EventHost : global::PPDEditor.ViewModels.Docks.IEventManagerHost

@@ -44,7 +44,7 @@ namespace FlowScriptEnginePPDEditor.FlowSourceObjects.MessageBox
             SetValue(nameof(Text));
             SetValue(nameof(Caption));
             SetValue(nameof(Button));
-            Result = System.Windows.Forms.MessageBox.Show(Text, Caption, Button);
+            Result = ScriptInteractionHelper.Show(this, Text, Caption, Button, () => System.Windows.Forms.MessageBox.Show(Text, Caption, Button));
             OnSuccess();
         }
     }

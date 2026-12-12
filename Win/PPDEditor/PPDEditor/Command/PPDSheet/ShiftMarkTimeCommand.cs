@@ -19,11 +19,9 @@ namespace PPDEditor.Command.PPDSheet
             this.typeIndex = typeIndex;
             this.exmk = mk as ExMark;
             this.lastTime = mk.Time;
+            // 動かす先が空いていることは、呼ぶ側（PPDSheet.MoveMarkInSame）で確かめる。
+            // 以前は空くまで 0.0001 秒ずつ前にずらしていて、同じ時間を指定しても（自分とぶつかって）ずれた
             this.newTime = nt;
-            while (data[typeIndex].ContainsKey(newTime))
-            {
-                newTime -= 0.0001f;
-            }
             if (exmk != null)
             {
                 this.lastEndTime = exmk.EndTime;

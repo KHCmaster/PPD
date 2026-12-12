@@ -1121,9 +1121,22 @@ namespace PPDEditor.Command.PPDSheet
             }
             return false;
         }
-        public void MoveMarkInSame(Mark mk, float time)
+        /// <summary>
+        /// マークを同じ行の中で動かします。
+        /// </summary>
+        /// <returns>動かしたか、もともとその時間にあったときは true。ほかのマークがあって動かせなかったときは false。</returns>
+        public bool MoveMarkInSame(Mark mk, float time)
         {
+            if (mk.Time == time)
+            {
+                return true;
+            }
             // マークの行で動かす（以前は選んでいる行を使っていて、選んでいないマークでは別の行を壊した）
+            var row = data[(int)mk.Type];
+            if (row.ContainsKey(time))
+            {
+                return false;
+            }
             var selected = SelectedMark;
             var command = new ShiftMarkTimeCommand(data, (int)mk.Type, mk, time);
             commandManager.AddCommand(command);
@@ -1131,6 +1144,7 @@ namespace PPDEditor.Command.PPDSheet
             {
                 focusedmark[1] = data[focusedmark[0]].IndexOfValue(selected);
             }
+            return true;
         }
         public bool CopyMarkInSame(float time)
         {
@@ -1588,6 +1602,17 @@ namespace PPDEditor.Command.PPDSheet
             commandManager.AddCommand(command);
         }
 
+        /// <summary>
+        /// マークの ID を決まった値にします（0 で ID をなくす。パラメーターは変えない）。
+        /// </summary>
+        public void SetID(Mark mk, uint id)
+        {
+            if (mk.ID != id)
+            {
+                commandManager.AddCommand(new AssignIDCommand(mk, id));
+            }
+        }
+
         public void UnassignID(Func<bool> removeParameterCallback)
         {
             Mark[] marks = null;
@@ -1703,10 +1728,20 @@ namespace PPDEditor.Command.PPDSheet
             commandManager.AddCommand(command);
         }
 
-        public void ForceToNearBar(Dictionary<Mark, float[]> times)
+        /// <summary>
+        /// 複数のマークを、それぞれ同じ行の中で動かします。動かす先にほかのマークがあるマークは動かしません。
+        /// </summary>
+        /// <param name="times">マークと、動かす先の [時間] か [時間, 終わりの時間]（ホールド）。</param>
+        /// <returns>動かしたマークの数。</returns>
+        public int ForceToNearBar(Dictionary<Mark, float[]> times)
         {
             var command = new ForceToNearBarCommand(data, times);
+            if (command.Count == 0)
+            {
+                return 0;
+            }
             commandManager.AddCommand(command);
+            return command.Count;
         }
 
         public void ChangeParameter(string key, string value)
@@ -1784,9 +1819,93 @@ namespace PPDEditor.Command.PPDSheet
             commandManager.StartGroupCommand();
         }
 
+        /// <summary>
+        /// 名前を付けてグループを始めます。グループの途中では入れ子になります。
+        /// </summary>
+        public void StartGroupCommand(string label)
+        {
+            commandManager.StartGroupCommand(label);
+        }
+
         public void EndGroupCommand()
         {
             commandManager.EndGroupCommand();
+        }
+
+        /// <summary>
+        /// いちばん外側のグループを終えて、履歴に積んだグループを返します（ないときは null）。
+        /// </summary>
+        internal Command EndGroupCommandAndGet()
+        {
+            return commandManager.EndGroupCommand();
+        }
+
+        /// <summary>
+        /// 途中のグループを取り消して捨てます。マークの変更は元に戻り、元に戻す履歴には何も残りません。
+        /// </summary>
+        public void RollbackGroupCommand()
+        {
+            var commandType = commandManager.RollbackGroupCommand();
+            if ((commandType & CommandType.Time) == CommandType.Time)
+            {
+                // グループの中では描くためのデータを作り直していないが、念のため今のマークから作り直す
+                ChangeDrawData();
+            }
+        }
+
+        /// <summary>
+        /// グループの途中かです。
+        /// </summary>
+        public bool IsGrouping
+        {
+            get
+            {
+                return commandManager.IsGrouping;
+            }
+        }
+
+        /// <summary>
+        /// 元に戻す履歴のいちばん上のコマンドです（グループの途中では、グループの中の最後のコマンド）。
+        /// </summary>
+        internal Command LastDoneCommand
+        {
+            get
+            {
+                return commandManager.LastDoneCommand;
+            }
+        }
+
+        /// <summary>
+        /// 元に戻せる回数です。
+        /// </summary>
+        public int UndoCount
+        {
+            get
+            {
+                return commandManager.DoneCommandNumber;
+            }
+        }
+
+        /// <summary>
+        /// やり直せる回数です。
+        /// </summary>
+        public int RedoCount
+        {
+            get
+            {
+                return commandManager.UndoneCommandNumber;
+            }
+        }
+
+        /// <summary>
+        /// やり直す履歴のいちばん上のコマンドです（ないときは null）。
+        /// </summary>
+        internal Command LastUndoneCommand
+        {
+            get
+            {
+                return commandManager.UndoneCommand.Count == 0 ? null : commandManager.UndoneCommand.Peek();
+            }
         }
 
         private static Mark CreateMark(float x, float y, ButtonType type, float time, float angle, uint id)

@@ -1,5 +1,6 @@
 using FlowScriptControl.Classes;
 using FlowScriptControl.Controls;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace PPDEditor.Models
@@ -12,6 +13,35 @@ namespace PPDEditor.Models
         static bool registered;
 
         /// <summary>
+        /// ゲームの譜面のスクリプトと MOD で使えるノードのライブラリ（名前空間の先頭）です。
+        /// </summary>
+        internal static readonly string[] GameLibraries =
+        [
+            "FlowScriptEngineBasic",
+            "FlowScriptEngineBasicExtension",
+            "FlowScriptEngineSlimDX",
+            "FlowScriptEnginePPD",
+            "FlowScriptEngineData",
+        ];
+
+        /// <summary>
+        /// エディターのコマンドで使えるノードのライブラリ（名前空間の先頭）です。
+        /// </summary>
+        internal static readonly string[] CommandLibraries =
+        [
+            "FlowScriptEngineBasic",
+            "FlowScriptEngineBasicExtension",
+            "FlowScriptEngineSlimDX",
+            "FlowScriptEnginePPDEditor",
+            "FlowScriptEngineData",
+        ];
+
+        /// <summary>
+        /// MOD でだけ使えるノードの名前の先頭です（譜面のスクリプトでは使えない）。
+        /// </summary>
+        internal const string ModNodePrefix = "PPD.Mod";
+
+        /// <summary>
         /// ノードのクラスを読み込み、絞り込みを登録します（2 回目以降は何もしない）。
         /// </summary>
         public static void Register()
@@ -22,34 +52,15 @@ namespace PPDEditor.Models
             }
             registered = true;
             FlowDrawPanel.EnumerateClasses("dlls", ["FlowScriptEngineConsole"]);
-            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPD", [
-                NamespaceFilter("FlowScriptEngineBasic"),
-                NamespaceFilter("FlowScriptEngineBasicExtension"),
-                NamespaceFilter("FlowScriptEngineSlimDX"),
-                NamespaceFilter("FlowScriptEnginePPD"),
-                NamespaceFilter("FlowScriptEngineData")],
-                null));
-            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPD(Script)", [
-                NamespaceFilter("FlowScriptEngineBasic"),
-                NamespaceFilter("FlowScriptEngineBasicExtension"),
-                NamespaceFilter("FlowScriptEngineSlimDX"),
-                NamespaceFilter("FlowScriptEnginePPD"),
-                NamespaceFilter("FlowScriptEngineData")],
-                null, null, [PPDModRegex()]));
-            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPD(Mod)", [
-                NamespaceFilter("FlowScriptEngineBasic"),
-                NamespaceFilter("FlowScriptEngineBasicExtension"),
-                NamespaceFilter("FlowScriptEngineSlimDX"),
-                NamespaceFilter("FlowScriptEnginePPD"),
-                NamespaceFilter("FlowScriptEngineData")],
-                null));
-            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPDEditor", [
-                NamespaceFilter("FlowScriptEngineBasic"),
-                NamespaceFilter("FlowScriptEngineBasicExtension"),
-                NamespaceFilter("FlowScriptEngineSlimDX"),
-                NamespaceFilter("FlowScriptEnginePPDEditor"),
-                NamespaceFilter("FlowScriptEngineData")],
-                null));
+            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPD", NamespaceFilters(GameLibraries), null));
+            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPD(Script)", NamespaceFilters(GameLibraries), null, null, [PPDModRegex()]));
+            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPD(Mod)", NamespaceFilters(GameLibraries), null));
+            FlowDrawPanel.AddFilter(new NodeFilterInfo("PPDEditor", NamespaceFilters(CommandLibraries), null));
+        }
+
+        private static Regex[] NamespaceFilters(string[] libraries)
+        {
+            return [.. libraries.Select(NamespaceFilter)];
         }
 
         private static Regex NamespaceFilter(string ns)

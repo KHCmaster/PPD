@@ -20,7 +20,7 @@ namespace PPDEditor
             AttachViewModel(new IniFileWriterViewModel(
                 () => (float)WindowUtility.Seekmain.Currenttime,
                 bpm => WindowUtility.EventManager.CheckInitialBpm(bpm),
-                text => MessageBox.Show(Window.GetWindow(this), text)));
+                text => Automation.EditorInteraction.ShowMessage(this, text)));
         }
 
         public IniFileWriterViewModel ViewModel

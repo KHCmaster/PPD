@@ -503,6 +503,8 @@ namespace PPDEditor.ViewModels
                 }
                 currentExecutor.Kill();
                 currentExecutor = null;
+                // 止めたコマンドは Finished が来ないので、ここで実行中を終える（以前は true のまま残り、コマンドを実行できなくなった）
+                IsCommandRunning = false;
                 CommandExecuted?.Invoke(null);
             }
             return true;
@@ -634,6 +636,11 @@ namespace PPDEditor.ViewModels
             currentExecutor.AddItem("MovieManager", this);
             currentExecutor.AddItem("SongInfo", this);
             currentExecutor.AddItem("ParameterPresets", Info.Presets);
+            if (automationRun != null)
+            {
+                // 自動化（MCP）から実行したときは、メッセージボックスやダイアログを画面に出さない
+                currentExecutor.AddItem(PPDEditorCommon.IScriptInteraction.ItemName, automationRun);
+            }
             currentExecutor.Finished += Executor_Finished;
             currentExecutor.Execute();
         }
@@ -644,14 +651,35 @@ namespace PPDEditor.ViewModels
             OnUIThread(() =>
             {
                 var executor = (Executor)sender;
+                // 自動化（MCP）から実行したときは、エラーをメッセージボックスに出さずに結果で返す
+                var run = automationRun;
+                automationRun = null;
                 CommandExecuted?.Invoke(executor.ScriptFilePath);
                 if (executor.HasError)
                 {
-                    view.ShowMessage(executor.ErrorText);
+                    if (run != null)
+                    {
+                        run.SetError(executor.ErrorText, executor.Errors);
+                    }
+                    else
+                    {
+                        view.ShowMessage(executor.ErrorText);
+                    }
                 }
-                foreach (var layer in executor.Layers)
+                void ApplyChanges()
                 {
-                    layer.Execute();
+                    foreach (var layer in executor.Layers)
+                    {
+                        layer.Execute();
+                    }
+                }
+                if (run != null)
+                {
+                    run.Apply(ApplyChanges);
+                }
+                else
+                {
+                    ApplyChanges();
                 }
                 if (storage.IsChanged)
                 {
@@ -659,6 +687,7 @@ namespace PPDEditor.ViewModels
                 }
                 IsCommandRunning = false;
                 WindowUtility.Seekmain.DrawAndRefresh();
+                run?.Complete();
             });
         }
 

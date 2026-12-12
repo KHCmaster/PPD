@@ -16,7 +16,7 @@
         {
             if (prevValue != null)
             {
-                mk[key] = value;
+                mk[key] = prevValue;
             }
             else
             {

@@ -207,14 +207,76 @@ namespace PPDEditor.ViewModels.Docks
             {
                 return;
             }
+            var (added, skipped) = AddFilesFrom(kind, files);
+            foreach (var path in skipped)
+            {
+                host.ShowMessage(String.Format("{0}\n{1}", Texts["AlreadyExistResource"], path));
+            }
+            // 画面から選んだときは、以前と同じく、追加しなかったときも変更ありにする
+            if (added.Length == 0)
+            {
+                OnChanged();
+            }
+        }
+
+        /// <summary>
+        /// ファイルをリソースのフォルダーにコピーして追加します。
+        /// </summary>
+        /// <returns>追加した名前と、同じ名前があって追加しなかったファイル。</returns>
+        internal (string[] Added, string[] Skipped) AddFilesFrom(ResourceKind kind, string[] files)
+        {
             var root = GetRoot(kind);
+            var added = new List<string>();
+            var skipped = new List<string>();
             foreach (var file in files)
             {
                 ResourceStore.Add(host.ProjectDir, kind, file,
-                    name => root.Children.Add(new ResourceNode(kind, name, root)),
-                    path => host.ShowMessage(String.Format("{0}\n{1}", Texts["AlreadyExistResource"], path)));
+                    name =>
+                    {
+                        root.Children.Add(new ResourceNode(kind, name, root));
+                        added.Add(name);
+                    },
+                    skipped.Add);
+            }
+            if (added.Count > 0)
+            {
+                OnChanged();
+            }
+            return ([.. added], [.. skipped]);
+        }
+
+        /// <summary>
+        /// パス（「Image\a.png」。「/」で区切ってもよい）のリソースを返します（ないときは null）。
+        /// </summary>
+        internal ResourceNode FindResource(string path)
+        {
+            return FindNode(path.Replace('/', '\\').Trim('\\'));
+        }
+
+        /// <summary>
+        /// リソースのファイルを消します（確かめずに）。
+        /// </summary>
+        internal void DeleteResource(ResourceNode node)
+        {
+            ResourceStore.Delete(host.ProjectDir, node.FullPath);
+            node.Parent?.Children.Remove(node);
+            if (SelectedNode == node)
+            {
+                SelectedNode = null;
             }
             OnChanged();
+        }
+
+        /// <summary>
+        /// 無効にするか（発行に含めないか）を変えます。
+        /// </summary>
+        internal void SetDisabled(ResourceNode node, bool disabled)
+        {
+            if (node.IsDisabled != disabled)
+            {
+                node.IsDisabled = disabled;
+                OnChanged();
+            }
         }
 
         [RelayCommand]
@@ -252,9 +314,7 @@ namespace PPDEditor.ViewModels.Docks
             {
                 return;
             }
-            ResourceStore.Delete(host.ProjectDir, node.FullPath);
-            node.Parent?.Children.Remove(node);
-            OnChanged();
+            DeleteResource(node);
         }
 
         [RelayCommand]

@@ -54,6 +54,7 @@
     <ProjectReference Include="..\FlowScriptEnginePPDEditor\FlowScriptEnginePPDEditor.csproj" />
     <ProjectReference Include="..\FlowScriptEngineSlimDX\FlowScriptEngineSlimDX.csproj" />
     <ProjectReference Include="..\PPDEditor\PPDEditor\PPDEditor.csproj" />
+    <ProjectReference Include="..\PPDEditor\PPDEditorMcp\PPDEditorMcp.csproj" />
     <ProjectReference Include="..\PPDEditorCommon\PPDEditorCommon.csproj" />
     <ProjectReference Include="..\PPDPack\PPDPack.csproj" />
     <ProjectReference Include="..\PPDPlacement\PPDPlacement.csproj" />

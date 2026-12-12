@@ -32,6 +32,32 @@ namespace PPDEditor
         public static int[] Moves = new int[8];
         public static int[] Angles = new int[8];
 
+        /// <summary>
+        /// MCP のサーバーを動かすかどうか（既定は動かさない）。
+        /// </summary>
+        public static bool EnableMcpServer;
+
+        /// <summary>
+        /// MCP の新しい接続を、ユーザーに確かめるかどうか（既定は確かめる）。
+        /// </summary>
+        public static bool McpConfirmConnections = true;
+
+        /// <summary>
+        /// MCP のツールが、許可した場所（開いているプロジェクト、エディターのフォルダー、<see cref="McpAllowedFolders"/>）の外のファイルを
+        /// 読み書きするときに、ユーザーに確かめるかどうか（既定は確かめる）。
+        /// </summary>
+        public static bool McpConfirmFileAccess = true;
+
+        /// <summary>
+        /// MCP のツールが、確かめずに読み書きできるフォルダー（絶対パス）。
+        /// </summary>
+        public static string[] McpAllowedFolders = [];
+
+        /// <summary>
+        /// MCP のログ（%LOCALAPPDATA%\PPDEditor\Logs\mcp.log）を書くかどうか。
+        /// </summary>
+        public static bool McpLog;
+
         static PPDStaticSetting()
         {
             var path = Path.Combine(Utility.AppDir, Models.EditorSettingsStore.IniFileName);
@@ -98,6 +124,31 @@ namespace PPDEditor
                 Moves[i] = ReadInt(setting, String.Format("Move{0}", i), 1);
                 Angles[i] = ReadInt(setting, String.Format("Angle{0}", i), 10);
             }
+            EnableMcpServer = ReadBoolean(setting, "EnableMcpServer");
+            McpConfirmConnections = setting.ReadString("McpConfirmConnections") != "0";
+            McpConfirmFileAccess = setting.ReadString("McpConfirmFileAccess") != "0";
+            McpAllowedFolders = ParseFolders(setting.ReadString("McpAllowedFolders"));
+            McpLog = ReadBoolean(setting, "McpLog");
+        }
+
+        /// <summary>
+        /// フォルダーの一覧（「|」か改行で区切る）を読みます。絶対パスでないものは飛ばす。
+        /// </summary>
+        internal static string[] ParseFolders(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return [];
+            }
+            var folders = new System.Collections.Generic.List<string>();
+            foreach (var folder in text.Split(['|', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (Path.IsPathFullyQualified(folder) && !folders.Exists(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase)))
+                {
+                    folders.Add(folder);
+                }
+            }
+            return [.. folders];
         }
 
         private static int ReadInt(SettingReader setting, string key, int error)
