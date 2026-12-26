@@ -90,7 +90,7 @@ namespace PPDEditor.Mcp.FlowScript
         /// </summary>
         public static FlowScriptDocument ToDocument(FlowGraph graph, FlowNodeCatalog catalog, ScriptKind kind, FlowScriptDocument previous, FlowScriptIssues issues)
         {
-            var document = new FlowScriptDocument();
+            var document = new FlowScriptDocument { Version = previous?.Version ?? FlowScriptEngine.ScriptVersion.Current };
             var nodes = graph.Nodes ?? [];
             var ids = new HashSet<int>();
             var maxId = nodes.Length == 0 ? 0 : nodes.Max(n => n.Id);

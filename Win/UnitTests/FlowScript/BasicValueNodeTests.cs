@@ -24,7 +24,8 @@ namespace UnitTests.FlowScript
         public static object Eval(string node, string output, params (string Name, object Value)[] inputs)
         {
             var type = FindType(node);
-            var instance = (FlowSourceObjectBase)Activator.CreateInstance(type);
+            ScriptRunner.RegisterNodes();
+            var instance = FlowSourceObjectManager.CreateSource(type.FullName);
             foreach (var (name, value) in inputs)
             {
                 type.GetProperty(name).SetValue(instance, value);

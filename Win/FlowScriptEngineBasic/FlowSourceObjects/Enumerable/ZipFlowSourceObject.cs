@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(ZipFlowSourceObject.V2))]
     [ToolTipText("Enumerable_Zip_Summary")]
     public partial class ZipFlowSourceObject : FlowSourceObjectBase
     {
@@ -29,6 +30,8 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
             set;
         }
 
+        protected virtual IEnumerable<object> WithoutSecond() => [];
+
         [ToolTipText("Enumerable_Zip_Enumerable")]
         public IEnumerable<object> Enumerable
         {
@@ -43,7 +46,7 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
                 }
                 if (Second == null)
                 {
-                    return First;
+                    return WithoutSecond();
                 }
                 return First.Zip(Second, (obj1, obj2) =>
                 {
@@ -76,6 +79,11 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
         {
             private get;
             set;
+        }
+
+        internal sealed class V2 : ZipFlowSourceObject
+        {
+            protected override IEnumerable<object> WithoutSecond() => First;
         }
     }
 }

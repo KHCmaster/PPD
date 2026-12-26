@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(SingleOrDefaultWithPredicateFlowSourceObject.V2))]
     [ToolTipText("Enumerable_SingleOrDefaultWithPredicate_Summary")]
     public partial class SingleOrDefaultWithPredicateFlowSourceObject : FlowSourceObjectBase
     {
@@ -30,7 +31,7 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
         }
 
         [ToolTipText("Enumerable_SingleOrDefault_Single")]
-        public object Single
+        public virtual object Single
         {
             get
             {
@@ -38,25 +39,26 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
                 SetValue(nameof(Default));
                 if (Enumerable == null)
                 {
-                    return Default;
+                    return null;
                 }
                 try
                 {
-                    // 当てはまるものが 1 つでなければ Default（元は SingleOrDefault で、ないときに null になっていた）
-                    return Enumerable.Single(obj =>
-                    {
-                        Value = obj;
-                        FireEvent(Predicate, true);
-                        ProcessChildEvent();
-                        SetValue(nameof(Result));
-                        return Result;
-                    });
+                    return Enumerable.SingleOrDefault(Matches);
                 }
                 catch
                 {
                     return Default;
                 }
             }
+        }
+
+        private bool Matches(object obj)
+        {
+            Value = obj;
+            FireEvent(Predicate, true);
+            ProcessChildEvent();
+            SetValue(nameof(Result));
+            return Result;
         }
 
         [ToolTipText("Enumerable_SingleOrDefaultWithPredicate_Value")]
@@ -71,6 +73,30 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Enumerable
         {
             private get;
             set;
+        }
+
+        internal sealed class V2 : SingleOrDefaultWithPredicateFlowSourceObject
+        {
+            public override object Single
+            {
+                get
+                {
+                    SetValue(nameof(Enumerable));
+                    SetValue(nameof(Default));
+                    if (Enumerable == null)
+                    {
+                        return Default;
+                    }
+                    try
+                    {
+                        return Enumerable.Single(Matches);
+                    }
+                    catch
+                    {
+                        return Default;
+                    }
+                }
+            }
         }
     }
 }

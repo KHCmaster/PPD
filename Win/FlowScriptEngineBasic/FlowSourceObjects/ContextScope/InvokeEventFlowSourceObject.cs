@@ -2,6 +2,7 @@
 
 namespace FlowScriptEngineBasic.FlowSourceObjects.ContextScope
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(InvokeEventFlowSourceObject.V2))]
     [ToolTipText("ContextScope_InvokeEvent_Summary")]
     public partial class InvokeEventFlowSourceObject : FlowSourceObjectBase
     {
@@ -25,11 +26,21 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.ContextScope
         }
 
         [ToolTipText("ContextScope_InvokeEvent_In")]
-        public void In(FlowEventArgs e)
+        public virtual void In(FlowEventArgs e)
         {
             SetValue(nameof(EventName));
             SetValue(nameof(Arg));
-            ContextScope.InvokeEvent(EventName, Arg);
+            ContextScope.InvokeLegacyEvent(EventName, Arg);
+        }
+
+        internal sealed class V2 : InvokeEventFlowSourceObject
+        {
+            public override void In(FlowEventArgs e)
+            {
+                SetValue(nameof(EventName));
+                SetValue(nameof(Arg));
+                ContextScope.InvokeEvent(EventName, Arg);
+            }
         }
     }
 }

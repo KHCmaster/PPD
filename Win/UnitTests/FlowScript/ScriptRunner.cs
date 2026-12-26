@@ -77,7 +77,15 @@ namespace UnitTests.FlowScript
                 {
                     return;
                 }
-                foreach (var type in new[] { typeof(FlowScriptEngineBasic.FlowSourceObjects.Misc.EntryPointFlowSourceObject), typeof(FlowScriptEngineConsole.FlowSourceObjects.Console.WriteLineFlowSourceObject), typeof(ProbeFlowSourceObject) })
+                Type[] representatives =
+                [
+                    typeof(FlowScriptEngineBasic.FlowSourceObjects.Misc.EntryPointFlowSourceObject),
+                    typeof(FlowScriptEngineConsole.FlowSourceObjects.Console.WriteLineFlowSourceObject),
+                    typeof(FlowScriptEnginePPD.FlowSourceObjects.Song.InfoExFlowSourceObject),
+                    typeof(FlowScriptEnginePPDEditor.FlowSourceObjects.Layer.AddMarkFlowSourceObject),
+                    typeof(ProbeFlowSourceObject),
+                ];
+                foreach (var type in representatives)
                 {
                     _ = FlowSourceEnumerator.EnumerateFromFile(type.Assembly.Location, [typeof(FlowSourceObjectBase)]).ToList();
                 }
@@ -167,9 +175,11 @@ namespace UnitTests.FlowScript
             return this;
         }
 
+        public int? Version { get; init; } = ScriptVersion.Current;
+
         public string ToXml()
         {
-            return new XElement("Root", sources, flows, new XElement("Comments"), scopes).ToString();
+            return new XElement("Root", Version.HasValue ? new XAttribute("ScriptVersion", Version.Value) : null, sources, flows, new XElement("Comments"), scopes).ToString();
         }
 
         /// <summary>

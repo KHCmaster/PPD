@@ -10,6 +10,8 @@ namespace FlowScriptDrawControl.Control
 {
     partial class FlowAreaControl
     {
+        public int ScriptVersion { get; private set; } = FlowScriptEngine.ScriptVersion.Current;
+
         public void Load(Stream stream)
         {
             Load(stream, out string[] errors, d => Console.WriteLine("{0}%", d));
@@ -29,6 +31,8 @@ namespace FlowScriptDrawControl.Control
                 Utility.IsLoading = true;
                 var document = new XmlDocument();
                 document.Load(stream);
+                ScriptVersion = FlowScriptEngine.ScriptVersion.Parse(
+                    document.DocumentElement.Attributes[FlowScriptEngine.ScriptVersion.AttributeName]?.Value);
                 var collapseList = new Dictionary<Source, Source>();
                 var sourceDicts = new Dictionary<int, SourceControl>();
                 var nodes = SelectSingleNodeChildren(document, "Sources");
@@ -237,7 +241,9 @@ namespace FlowScriptDrawControl.Control
         public void Save(Stream stream)
         {
             var document = new XmlDocument();
-            var root = document.AppendChild(document.CreateElement("Root"));
+            var root = document.CreateElement("Root");
+            document.AppendChild(root);
+            root.SetAttribute(FlowScriptEngine.ScriptVersion.AttributeName, XmlConvert.ToString(ScriptVersion));
             var sources = root.AppendChild(document.CreateElement("Sources"));
             var connections = root.AppendChild(document.CreateElement("Flows"));
             var comments = root.AppendChild(document.CreateElement("Comments"));

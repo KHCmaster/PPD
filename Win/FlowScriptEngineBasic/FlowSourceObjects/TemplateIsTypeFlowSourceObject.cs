@@ -13,8 +13,14 @@ namespace FlowScriptEngineBasic.FlowSourceObjects
             set;
         }
 
+        protected bool IsInstance()
+        {
+            SetValue(nameof(Target));
+            return Target is T;
+        }
+
         [ToolTipText("TemplateIsType_Value")]
-        public bool Value
+        public virtual bool Value
         {
             get
             {
@@ -25,8 +31,7 @@ namespace FlowScriptEngineBasic.FlowSourceObjects
                 }
                 Type type = typeof(T);
                 var targetType = Target.GetType();
-                // 元は IsSubclassOf と == で比べていて、型がインターフェースのときはいつも false だった
-                return type.IsAssignableFrom(targetType);
+                return targetType.IsSubclassOf(type) || targetType == type;
             }
         }
     }

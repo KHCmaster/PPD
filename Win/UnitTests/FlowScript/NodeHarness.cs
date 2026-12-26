@@ -31,9 +31,11 @@ namespace UnitTests.FlowScript
         {
             ScriptRunner.RegisterNodes();
             var engine = new Engine(new StringReader(""));
-            manager = engine.Load(new MemoryStream(Encoding.UTF8.GetBytes("<Root><Sources /><Flows /></Root>")), false);
+            manager = engine.Load(new MemoryStream(Encoding.UTF8.GetBytes("<Root ScriptVersion='2'><Sources /><Flows /></Root>")), false);
             manager.Initialize();
-            Node = (FlowSourceObjectBase)Activator.CreateInstance(type);
+            Node = type.IsDefined(typeof(NodeVersionAttribute), false)
+                ? FlowSourceObjectManager.CreateSource(type.FullName)
+                : (FlowSourceObjectBase)Activator.CreateInstance(type);
             managerProperty.SetValue(Node, manager);
             foreach (var @event in type.GetEvents())
             {

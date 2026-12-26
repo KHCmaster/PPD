@@ -2,6 +2,7 @@
 
 namespace FlowScriptEngineBasic.FlowSourceObjects.ArrayList
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(ReverseFlowSourceObject.V2))]
     [ToolTipText("ArrayList_Reverse_Summary")]
     public partial class ReverseFlowSourceObject : ArrayListFlowSourceObjectBase
     {
@@ -13,15 +14,24 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.ArrayList
         public override void In(FlowEventArgs e)
         {
             SetArrayList();
-            if (ArrayList != null)
+            ArrayList?.Reverse();
+        }
+
+        internal sealed class V2 : ReverseFlowSourceObject
+        {
+            public override void In(FlowEventArgs e)
             {
-                ArrayList.Reverse();
-                OnSuccess();
-            }
-            else
-            {
-                // 以前は Success も Failed も出さなかったので、後につないだ処理が動かなかった
-                OnFailed();
+                SetArrayList();
+                if (ArrayList != null)
+                {
+                    ArrayList.Reverse();
+                    OnSuccess();
+                }
+                else
+                {
+                    // 以前は Success も Failed も出さなかったので、後につないだ処理が動かなかった
+                    OnFailed();
+                }
             }
         }
     }
