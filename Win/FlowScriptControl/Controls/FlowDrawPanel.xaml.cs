@@ -77,7 +77,7 @@ namespace FlowScriptControl.Controls
         {
             get
             {
-                return "<?xml version=\"1.0\" encoding=\"utf-8\"?><Root><Sources/><Flows/><Comments/></Root>";
+                return $"<?xml version=\"1.0\" encoding=\"utf-8\"?><Root ScriptVersion=\"{ScriptVersion.Current}\"><Sources/><Flows/><Comments/></Root>";
             }
         }
 
@@ -459,7 +459,7 @@ namespace FlowScriptControl.Controls
             }
             else if (FlowPropertyPanel != null)
             {
-                var source = FlowSourceObjectManager.CreateSource(arg1);
+                var source = FlowSourceObjectManager.CreateSource(arg1, areaControl.ScriptVersion);
                 FlowPropertyPanel.ChangeFlowSource(this, source, arg2);
             }
 

@@ -13,13 +13,15 @@ namespace FlowScriptEngineSlimDX.TypeFormatters
             get { return typeof(Vortice.Mathematics.Color4); }
         }
 
-        public override bool Format(string str, out object value)
+        public override bool Format(string str, out object value) => Format(str, ScriptVersion.Current, out value);
+
+        public override bool Format(string str, int scriptVersion, out object value)
         {
             value = null;
             Vortice.Mathematics.Color4 color;
             if (str.StartsWith('#'))
             {
-                if (GetSharpColor(str[1..], out color))
+                if (GetSharpColor(str[1..], scriptVersion, out color))
                 {
                     value = color;
                     return true;
@@ -36,7 +38,7 @@ namespace FlowScriptEngineSlimDX.TypeFormatters
                 }
                 catch
                 {
-                    if (GetSharpColor(str, out color))
+                    if (GetSharpColor(str, scriptVersion, out color))
                     {
                         value = color;
                         return true;
@@ -47,7 +49,7 @@ namespace FlowScriptEngineSlimDX.TypeFormatters
             return false;
         }
 
-        private static bool GetSharpColor(string str, out Vortice.Mathematics.Color4 color)
+        private static bool GetSharpColor(string str, int scriptVersion, out Vortice.Mathematics.Color4 color)
         {
             color = new Vortice.Mathematics.Color4();
             try
@@ -60,7 +62,8 @@ namespace FlowScriptEngineSlimDX.TypeFormatters
                         g = int.Parse(str.Substring(1, 1), NumberStyles.HexNumber);
                         b = int.Parse(str.Substring(2, 1), NumberStyles.HexNumber);
                         // 1 桁は同じ数字を 2 つ並べたもの（#FFF は #FFFFFF）。以前は 1 桁をそのまま 255 で割っていたので、暗い色になっていた
-                        color = new Vortice.Mathematics.Color4(r * 17 / 255f, g * 17 / 255f, b * 17 / 255f, 1f);
+                        int scale = scriptVersion == 1 ? 1 : 17;
+                        color = new Vortice.Mathematics.Color4(r * scale / 255f, g * scale / 255f, b * scale / 255f, 1f);
                         return true;
                     case 6:
                         r = int.Parse(str[..2], NumberStyles.HexNumber);

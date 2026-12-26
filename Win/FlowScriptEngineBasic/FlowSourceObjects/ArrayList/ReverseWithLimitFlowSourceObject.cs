@@ -2,6 +2,7 @@
 
 namespace FlowScriptEngineBasic.FlowSourceObjects.ArrayList
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(ReverseWithLimitFlowSourceObject.V2))]
     [ToolTipText("ArrayList_Reverse_Summary")]
     public partial class ReverseWithLimitFlowSourceObject : ArrayListFlowSourceObjectBase
     {
@@ -29,15 +30,26 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.ArrayList
             SetArrayList();
             SetValue(nameof(StartIndex));
             SetValue(nameof(Count));
-            if (ArrayList != null)
+            ArrayList?.Reverse(StartIndex, Count);
+        }
+
+        internal sealed class V2 : ReverseWithLimitFlowSourceObject
+        {
+            public override void In(FlowEventArgs e)
             {
-                ArrayList.Reverse(StartIndex, Count);
-                OnSuccess();
-            }
-            else
-            {
-                // 以前は Success も Failed も出さなかったので、後につないだ処理が動かなかった
-                OnFailed();
+                SetArrayList();
+                SetValue(nameof(StartIndex));
+                SetValue(nameof(Count));
+                if (ArrayList != null)
+                {
+                    ArrayList.Reverse(StartIndex, Count);
+                    OnSuccess();
+                }
+                else
+                {
+                    // 以前は Success も Failed も出さなかったので、後につないだ処理が動かなかった
+                    OnFailed();
+                }
             }
         }
     }

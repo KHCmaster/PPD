@@ -571,7 +571,7 @@ namespace FlowScriptEngine
             if (info != null)
             {
                 var formatter = TypeFormatterManager.GetFormatter(info.MemberInfo.PropertyType);
-                if (formatter.Format(value, out object convert))
+                if (formatter.Format(value, Manager?.ScriptVersion ?? ScriptVersion.Current, out object convert))
                 {
                     SetPropertyValue(propertyName, convert);
                 }

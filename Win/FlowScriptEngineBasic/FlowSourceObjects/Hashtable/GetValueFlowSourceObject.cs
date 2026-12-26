@@ -1,5 +1,6 @@
 ﻿namespace FlowScriptEngineBasic.FlowSourceObjects.Hashtable
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(GetValueFlowSourceObject.V2))]
     [ToolTipText("Hashtable_GetValue_Summary")]
     public partial class GetValueFlowSourceObject : HashtableFlowSourceBase
     {
@@ -16,7 +17,7 @@
         }
 
         [ToolTipText("Hashtable_GetValue_Value")]
-        public object Value
+        public virtual object Value
         {
             get
             {
@@ -24,29 +25,43 @@
                 if (Hashtable != null)
                 {
                     SetValue(nameof(Key));
-                    // ない鍵は null にする（以前は値を読んだときにエラーになっていた）
-                    return Key != null && Hashtable.TryGetValue(Key, out var value) ? value : null;
+                    return Hashtable[Key];
                 }
                 return null;
             }
         }
 
-        /// <summary>
-        /// 鍵があれば Success、なければ Failed にします（以前は鍵がなくても Success だった）。
-        /// </summary>
-        public override void In(FlowScriptEngine.FlowEventArgs e)
+        internal sealed class V2 : GetValueFlowSourceObject
         {
-            SetHashtable();
-            if (Hashtable != null)
+            public override object Value
             {
-                SetValue(nameof(Key));
-                if (Key != null && Hashtable.ContainsKey(Key))
+                get
                 {
-                    OnSuccess();
-                    return;
+                    SetHashtable();
+                    if (Hashtable != null)
+                    {
+                        SetValue(nameof(Key));
+                        // ない鍵は null にする（以前は値を読んだときにエラーになっていた）
+                        return Key != null && Hashtable.TryGetValue(Key, out var value) ? value : null;
+                    }
+                    return null;
                 }
             }
-            OnFailed();
+
+            public override void In(FlowScriptEngine.FlowEventArgs e)
+            {
+                SetHashtable();
+                if (Hashtable != null)
+                {
+                    SetValue(nameof(Key));
+                    if (Key != null && Hashtable.ContainsKey(Key))
+                    {
+                        OnSuccess();
+                        return;
+                    }
+                }
+                OnFailed();
+            }
         }
     }
 }

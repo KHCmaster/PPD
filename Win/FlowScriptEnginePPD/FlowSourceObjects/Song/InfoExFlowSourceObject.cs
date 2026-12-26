@@ -4,6 +4,7 @@ using System;
 
 namespace FlowScriptEnginePPD.FlowSourceObjects.Song
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(InfoExFlowSourceObject.V2))]
     [ToolTipText("Song_InfoEx_Summary")]
     public partial class InfoExFlowSourceObject : FlowSourceObjectBase
     {
@@ -100,12 +101,12 @@ namespace FlowScriptEnginePPD.FlowSourceObjects.Song
             isFirstPlay = playCount == 0;
         }
 
-        private static bool IsBestPerformance(ResultInfo bestPerformance, ResultInfo result)
+        private bool IsBestPerformance(ResultInfo bestPerformance, ResultInfo result)
         {
             return CompareResult(bestPerformance, result) < 0;
         }
 
-        private static int CompareResult(ResultInfo result1, ResultInfo result2)
+        private int CompareResult(ResultInfo result1, ResultInfo result2)
         {
             if (result1 == null && result2 == null)
             {
@@ -157,11 +158,10 @@ namespace FlowScriptEnginePPD.FlowSourceObjects.Song
             return 0;
         }
 
-        private static float GetRatio(ResultInfo result)
+        protected virtual float GetRatio(ResultInfo result)
         {
             var total = result.CoolCount + result.GoodCount + result.SafeCount + result.SadCount + result.WorstCount;
-            // 判定がない（マークのない譜面）ときは 0（NaN にすると、比べるときに例外になった）
-            return total == 0 ? 0 : (float)(result.CoolCount + result.GoodCount) / total;
+            return (float)(result.CoolCount + result.GoodCount) / total;
         }
 
         [ToolTipText("Song_InfoEx_ClearCount")]
@@ -252,6 +252,16 @@ namespace FlowScriptEnginePPD.FlowSourceObjects.Song
         public object[] Results
         {
             get { return results; }
+        }
+
+        internal sealed class V2 : InfoExFlowSourceObject
+        {
+            protected override float GetRatio(ResultInfo result)
+            {
+                var total = result.CoolCount + result.GoodCount + result.SafeCount + result.SadCount + result.WorstCount;
+                // 判定がない（マークのない譜面）ときは 0（NaN にすると、比べるときに例外になった）
+                return total == 0 ? 0 : (float)(result.CoolCount + result.GoodCount) / total;
+            }
         }
     }
 }

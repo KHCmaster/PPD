@@ -61,7 +61,9 @@ namespace FlowScriptEngine
 
         private static KeyValuePair<FlowSourceObjectBase, KeyValuePair<string, string>[]>[] LoadSync(Stream stream, FlowSourceManager manager)
         {
-            var reader = XmlReader.Create(stream);
+            using var reader = XmlReader.Create(stream);
+            reader.MoveToContent();
+            manager.ScriptVersion = ScriptVersion.Parse(reader.GetAttribute(ScriptVersion.AttributeName));
             KeyValuePair<FlowSourceObjectBase, KeyValuePair<string, string>[]>[] defaultValues = null;
             while (reader.Read())
             {
@@ -81,7 +83,6 @@ namespace FlowScriptEngine
                     }
                 }
             }
-            reader.Close();
             return defaultValues;
         }
 
@@ -98,7 +99,7 @@ namespace FlowScriptEngine
                             var fullName = reader.GetAttribute("FullName");
                             var ID = int.Parse(reader.GetAttribute("ID"), CultureInfo.InvariantCulture);
                             var scopeId = ParseId(reader.GetAttribute("ScopeID"));
-                            var source = FlowSourceObjectManager.CreateSource(fullName) ?? throw new ArgumentException(String.Format("{0} not found", fullName));
+                            var source = FlowSourceObjectManager.CreateSource(fullName, manager.ScriptVersion) ?? throw new ArgumentException(String.Format("{0} not found", fullName));
                             source.Id = ID;
                             source.ScopeId = scopeId;
                             var defaultValues = ReadValues(reader.ReadSubtree());

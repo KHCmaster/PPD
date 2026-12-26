@@ -5,6 +5,7 @@ using PPDMath;
 
 namespace FlowScriptEnginePPDEditor.FlowSourceObjects.Layer
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(AddLongMarkFlowSourceObject.V2))]
     [ToolTipText("Layer_AddMark_Summary")]
     public partial class AddLongMarkFlowSourceObject : ExecutableFlowSourceObject
     {
@@ -66,12 +67,22 @@ namespace FlowScriptEnginePPDEditor.FlowSourceObjects.Layer
                 SetValue(nameof(ReleaseTime));
                 SetValue(nameof(Type));
                 Layer.ChangeMarkPropertyManager.AddExMark(Position, Rotation, Time, ReleaseTime, Type);
-                OnSuccess();
             }
-            else
+        }
+
+        internal sealed class V2 : AddLongMarkFlowSourceObject
+        {
+            public override void In(FlowScriptEngine.FlowEventArgs e)
             {
-                // 以前は Success も Failed も出さなかったので、後につないだ処理が動かなかった
-                OnFailed();
+                base.In(e);
+                if (Layer != null)
+                {
+                    OnSuccess();
+                }
+                else
+                {
+                    OnFailed();
+                }
             }
         }
     }

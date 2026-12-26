@@ -3,6 +3,7 @@ using PPDFramework;
 
 namespace FlowScriptEnginePPD.FlowSourceObjects.SoundManager
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(PlayByButtonWithVolumeFlowSourceObject.V2))]
     [ToolTipText("SoundManager_Play_Summary")]
     public partial class PlayByButtonWithVolumeFlowSourceObject : SoundManagerFlowSourceObjectBase
     {
@@ -25,6 +26,8 @@ namespace FlowScriptEnginePPD.FlowSourceObjects.SoundManager
             set;
         }
 
+        protected virtual bool Play() => soundManager.Play(Button, Volume);
+
         public override void In(FlowEventArgs e)
         {
             if (soundManager != null)
@@ -32,8 +35,7 @@ namespace FlowScriptEnginePPD.FlowSourceObjects.SoundManager
                 SetValue(nameof(Button));
                 SetValue(nameof(Volume));
                 Volume = Volume >= SoundMasterControl.Max ? SoundMasterControl.Max : (Volume < SoundMasterControl.Min ? SoundMasterControl.Min : Volume);
-                // 元は Play(Button, Volume) で、音量が再生速度の Play(MarkType, double) に渡り、音量は使われていなかった
-                if (soundManager.Play(Button, Volume, playRatio))
+                if (Play())
                 {
                     OnSuccess();
                 }
@@ -46,6 +48,11 @@ namespace FlowScriptEnginePPD.FlowSourceObjects.SoundManager
             {
                 OnFailed();
             }
+        }
+
+        internal sealed class V2 : PlayByButtonWithVolumeFlowSourceObject
+        {
+            protected override bool Play() => soundManager.Play(Button, Volume, playRatio);
         }
     }
 }

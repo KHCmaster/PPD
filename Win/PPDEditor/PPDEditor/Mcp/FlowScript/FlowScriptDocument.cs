@@ -103,6 +103,8 @@ namespace PPDEditor.Mcp.FlowScript
     /// </summary>
     internal sealed class FlowScriptDocument
     {
+        internal int Version { get; set; } = FlowScriptEngine.ScriptVersion.Current;
+
         const double ColumnWidth = 320;
         const double RowGap = 40;
         const double ItemHeight = 20;
@@ -138,6 +140,15 @@ namespace PPDEditor.Mcp.FlowScript
                 return null;
             }
             var result = new FlowScriptDocument();
+            try
+            {
+                result.Version = FlowScriptEngine.ScriptVersion.Parse((string)root.Attribute(FlowScriptEngine.ScriptVersion.AttributeName));
+            }
+            catch (System.IO.InvalidDataException ex)
+            {
+                issues.Error("script_version", ex.Message);
+                return null;
+            }
             foreach (var element in root.Element("Sources").Elements("Source"))
             {
                 var fullName = (string)element.Attribute("FullName") ?? (string)element.Attribute("Name");
@@ -314,6 +325,7 @@ namespace PPDEditor.Mcp.FlowScript
         public string ToXml()
         {
             var root = new XElement("Root",
+                new XAttribute(FlowScriptEngine.ScriptVersion.AttributeName, Version),
                 new XElement("Sources", Sources.Select(SourceElement)),
                 new XElement("Flows", Flows.Select(f => new XElement("Flow",
                     new XAttribute("SrcID", Int(f.SrcId)),

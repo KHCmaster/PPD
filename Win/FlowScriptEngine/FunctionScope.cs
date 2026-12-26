@@ -114,10 +114,40 @@ namespace FlowScriptEngine
 
         public void InvokeEvent(string eventName, object arg)
         {
-            InvokeEventImpl(eventName, arg, null);
+            InvokeEventImpl<CurrentDispatch>(eventName, arg, null);
         }
 
-        private void InvokeEventImpl(string eventName, object arg, Action<bool> allEnd)
+        public void InvokeLegacyEvent(string eventName, object arg)
+        {
+            InvokeEventImpl<LegacyDispatch>(eventName, arg, null);
+        }
+
+        // A global scope may be shared by scripts of different versions.
+        // Specialize the traversal for the node that initiated this event.
+        private interface IDispatch
+        {
+            static abstract void Send(Action<FunctionScopeArg> handlers, FunctionScopeArg arg);
+        }
+
+        private readonly struct LegacyDispatch : IDispatch
+        {
+            public static void Send(Action<FunctionScopeArg> handlers, FunctionScopeArg arg)
+            {
+                if (handlers == null)
+                {
+                    arg.OnEndInvoked();
+                    return;
+                }
+                handlers(arg);
+            }
+        }
+
+        private readonly struct CurrentDispatch : IDispatch
+        {
+            public static void Send(Action<FunctionScopeArg> handlers, FunctionScopeArg arg) => Dispatch(handlers, arg);
+        }
+
+        private void InvokeEventImpl<T>(string eventName, object arg, Action<bool> allEnd) where T : struct, IDispatch
         {
             var scopeArg = new FunctionScopeArg(eventName, arg, (e) =>
             {
@@ -133,14 +163,14 @@ namespace FlowScriptEngine
                             {
                                 allEnd?.Invoke(anyHandled | e2.Handled);
                             });
-                            OnEventInvoked(scopeArg2);
+                            T.Send(EventInvoked, scopeArg2);
                         }
                     }
                     if (childScopes.Count > 0)
                     {
                         foreach (FunctionScope child in childScopes)
                         {
-                            child.InvokeEventImpl(eventName, arg, (handled) =>
+                            child.InvokeEventImpl<T>(eventName, arg, (handled) =>
                             {
                                 anyHandled |= handled;
                                 currentEndCount++;
@@ -157,7 +187,7 @@ namespace FlowScriptEngine
                     }
                 }
             });
-            OnPreviewEventInvoked(scopeArg);
+            T.Send(PreviewEventInvoked, scopeArg);
         }
 
         protected void OnPreviewEventInvoked(FunctionScopeArg arg)

@@ -44,6 +44,8 @@ namespace FlowScriptEngine
             private set;
         }
 
+        public int ScriptVersion { get; internal set; } = 1;
+
         public bool IsAborted
         {
             get { return nextOperation == OperationType.Abort; }

@@ -254,11 +254,13 @@ namespace UnitTests.FlowScript
             Assert.Equal([2], s.Run().Select(r => r.Value));
         }
 
-        // 別の名前のイベントを前もって受けるノードが 2 つあっても、イベントは 1 回だけ届く
-        [Fact]
-        public void ScopeEvent_DeliveredOnceWithSeveralPreviewHandlers()
+        // プレビューで受けるノードが 2 つある場合、V1 は 2 回、V2 は 1 回だけ次へ進む
+        [Theory]
+        [InlineData(1, 2)]
+        [InlineData(2, 1)]
+        public void ScopeEvent_DeliveryWithSeveralPreviewHandlers(int version, int count)
         {
-            var s = new ScriptRunner();
+            var s = new ScriptRunner { Version = version };
             var entry = s.Entry();
             var invoke = s.Node("Scope.InvokeEvent", ("EventName", "x"));
             var previewX = s.Node("Scope.PreviewHandleEvent", ("EventName", "x"));
@@ -273,7 +275,7 @@ namespace UnitTests.FlowScript
 
             var records = s.Run();
 
-            Assert.Equal([5], Values(records, "handled"));
+            Assert.Equal(Enumerable.Repeat<object>(5, count), Values(records, "handled"));
             Assert.Single(records, r => r.Label == "preview x");
         }
 

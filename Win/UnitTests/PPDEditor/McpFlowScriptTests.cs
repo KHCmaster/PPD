@@ -310,7 +310,7 @@ namespace UnitTests.PPDEditor
             Assert.Equal(document.Sources.Count, document.Sources.Select(s => (s.X, s.Y)).Distinct().Count());
 
             var xml = document.ToXml();
-            Assert.StartsWith("<Root>", xml);
+            Assert.StartsWith("<Root ScriptVersion=\"2\">", xml);
             Assert.Contains("\r\n  <Sources>", xml);
             var readIssues = new FlowScriptIssues();
             var read = FlowScriptDocument.Parse(xml, readIssues);
@@ -325,6 +325,15 @@ namespace UnitTests.PPDEditor
             // 同じ ID と種類のノードは、書き直しても位置が変わらない
             var again = FlowGraphConverter.ToDocument(graph, Catalog, ScriptKind.Command, read, new FlowScriptIssues());
             Assert.Equal(read.Sources.Select(s => (s.X, s.Y)), again.Sources.Select(s => (s.X, s.Y)));
+        }
+
+        [Fact]
+        public void Document_PreservesLegacyVersionWhenReplacingGraph()
+        {
+            var issues = new FlowScriptIssues();
+            var old = FlowScriptDocument.Parse("<Root><Sources/></Root>", issues);
+            var updated = FlowGraphConverter.ToDocument(Graph(FlowScriptGuide.ExampleGraph), Catalog, ScriptKind.Command, old, issues);
+            Assert.StartsWith("<Root ScriptVersion=\"1\">", updated.ToXml());
         }
 
         [Fact]

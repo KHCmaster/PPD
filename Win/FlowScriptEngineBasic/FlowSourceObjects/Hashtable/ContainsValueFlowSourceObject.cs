@@ -2,6 +2,7 @@
 
 namespace FlowScriptEngineBasic.FlowSourceObjects.Hashtable
 {
+    [FlowScriptEngine.NodeVersion(2, typeof(ContainsValueFlowSourceObject.V2))]
     [ToolTipText("Hashtable_ContainsValue_Summary")]
     public partial class ContainsValueFlowSourceObject : HashtableFlowSourceBase
     {
@@ -30,13 +31,31 @@ namespace FlowScriptEngineBasic.FlowSourceObjects.Hashtable
             if (Hashtable != null)
             {
                 SetValue(nameof(Value));
-                // 元は結果を Value に入れていて、Contains がいつも false だった
-                Contains = Hashtable.ContainsValue(Value);
+                Value = Hashtable.ContainsValue(Value);
                 OnSuccess();
             }
             else
             {
                 OnFailed();
+            }
+        }
+
+        internal sealed class V2 : ContainsValueFlowSourceObject
+        {
+            public override void In(FlowEventArgs e)
+            {
+                SetHashtable();
+                if (Hashtable != null)
+                {
+                    SetValue(nameof(Value));
+                    // 元は結果を Value に入れていて、Contains がいつも false だった
+                    Contains = Hashtable.ContainsValue(Value);
+                    OnSuccess();
+                }
+                else
+                {
+                    OnFailed();
+                }
             }
         }
     }
